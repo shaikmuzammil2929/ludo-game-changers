@@ -175,7 +175,7 @@ export default function App() {
       : screen;
 
   return (
-    <MobileShell showStatusBar={screen !== 'splash'}>
+    <MobileShell>
       {screen === 'splash' && <SplashScreen onComplete={handleSplashComplete} />}
 
       {screen === 'login' && (

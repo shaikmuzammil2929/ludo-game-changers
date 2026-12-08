@@ -1,18 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Home, Users, Plus, Wallet, User, Wifi, Battery, Signal } from 'lucide-react';
-
-export function StatusBar() {
-  return (
-    <div className="flex items-center justify-between px-5 pt-2.5 pb-1 text-[13px] font-semibold text-white/95 select-none z-20 relative">
-      <span>9:41</span>
-      <div className="flex items-center gap-1.5">
-        <Signal className="w-3.5 h-3.5 stroke-[2.4]" />
-        <Wifi className="w-3.5 h-3.5 stroke-[2.4]" />
-        <Battery className="w-4.5 h-4.5 stroke-[2.2]" />
-      </div>
-    </div>
-  );
-}
+import { ArrowLeft, Home, Users, Plus, Wallet, User } from 'lucide-react';
 
 export function CrownSvg({ className = 'w-10 h-10' }) {
   return (
