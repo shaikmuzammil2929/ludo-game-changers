@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { Mail, Lock, Eye, EyeOff, LogIn, Check } from 'lucide-react';
+import { BottomBoardDecor, LudoCrestLogo } from '../components/LudoDecor';
+
+export function LoginScreen({ onLogin, onGoRegister }) {
+  const [email, setEmail] = useState('muzammil@ludogamechangers.com');
+  const [password, setPassword] = useState('champion123');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [error, setError] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter your email and password.');
+      return;
+    }
+    setError('');
+    onLogin(email);
+  };
+
+  return (
+    <div className="flex-1 flex flex-col justify-between">
+      <div className="px-5 pt-2 pb-4 flex flex-col items-center">
+        <LudoCrestLogo compact />
+
+        <div className="text-center mt-3 mb-4">
+          <h2 className="font-display text-2xl font-bold text-white">
+            Login to Your <span className="text-amber-400">Account</span>
+          </h2>
+          <p className="text-sm text-indigo-100/90 mt-0.5">
+            Welcome back, Champion! 👑
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="w-full space-y-3">
+          <div className="royal-input rounded-full px-4 py-3 flex items-center gap-3">
+            <Mail className="w-5 h-5 text-white/90 shrink-0" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter Email"
+              className="bg-transparent w-full text-sm text-white placeholder:text-indigo-200/70 focus:outline-none"
+            />
+          </div>
+
+          <div className="royal-input rounded-full px-4 py-3 flex items-center gap-3">
+            <Lock className="w-5 h-5 text-white/90 shrink-0" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter Password"
+              className="bg-transparent w-full text-sm text-white placeholder:text-indigo-200/70 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              className="text-indigo-200 hover:text-white transition"
+              aria-label="Toggle password visibility"
+            >
+              {showPassword ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+            </button>
+          </div>
+
+          {error && <p className="text-xs text-rose-400 text-center font-medium">{error}</p>}
+
+          <div className="flex items-center justify-between px-1 pt-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setRememberMe((r) => !r)}
+              className="flex items-center gap-2 text-white/95"
+            >
+              <span
+                className={`w-5 h-5 rounded-md flex items-center justify-center border transition ${
+                  rememberMe
+                    ? 'bg-blue-500 border-blue-300 text-white'
+                    : 'bg-indigo-950/80 border-indigo-400/60'
+                }`}
+              >
+                {rememberMe && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+              </span>
+              <span>Remember Me</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setError('Password reset link sent to your email!')}
+              className="text-amber-400 underline underline-offset-2 font-medium hover:text-amber-300"
+            >
+              Forgot Password?
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            className="gold-btn w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2"
+          >
+            <LogIn className="w-5 h-5 stroke-[2.5]" />
+            <span>Login</span>
+          </button>
+        </form>
+
+        <div className="w-full flex items-center gap-3 my-3.5">
+          <span className="h-[1px] flex-1 bg-indigo-300/35" />
+          <span className="text-xs font-bold text-white/90">OR</span>
+          <span className="h-[1px] flex-1 bg-indigo-300/35" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onLogin(email)}
+          className="w-full rounded-full py-3 bg-white text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_6px_18px_rgba(0,0,0,0.4)] hover:bg-slate-100 active:scale-[0.98] transition"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.6 2.8C6.1 7.3 8.8 5 12 5z" />
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
+            <path fill="#FBBC05" d="M5.2 14.8c-.2-.8-.4-1.6-.4-2.8s.2-2 .4-2.8L1.6 6.4C.6 8.4 0 10.6 0 12s.6 3.6 1.6 5.6l3.6-2.8z" />
+            <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.2 0-5.9-2.2-6.8-5.1l-3.6 2.8C3.5 19.9 7.4 23 12 23z" />
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <p className="text-sm text-white/90 mt-4">
+          Don&apos;t have an account?{' '}
+          <button
+            type="button"
+            onClick={onGoRegister}
+            className="text-amber-400 font-bold underline underline-offset-2 hover:text-amber-300"
+          >
+            Register Now
+          </button>
+        </p>
+      </div>
+
+      <BottomBoardDecor showFourPawns />
+    </div>
+  );
+}
