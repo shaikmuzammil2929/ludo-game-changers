@@ -20,7 +20,7 @@ export function LoginScreen({ onLogin, onGoRegister }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-5 pt-2 pb-4 flex flex-col items-center">
         <LudoCrestLogo compact />
 
@@ -95,7 +95,7 @@ export function LoginScreen({ onLogin, onGoRegister }) {
 
           <button
             type="submit"
-            className="gold-btn w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2"
+            className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2"
           >
             <LogIn className="w-5 h-5 stroke-[2.5]" />
             <span>Login</span>

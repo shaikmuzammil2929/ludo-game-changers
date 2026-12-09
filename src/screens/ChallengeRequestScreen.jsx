@@ -1,9 +1,15 @@
 import React, { useEffect } from 'react';
-import { Coins, Check, Hourglass, Clock, Loader2 } from 'lucide-react';
-import { BottomBoardDecor, CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import { Check, Hourglass, Clock, Loader2 } from 'lucide-react';
+import {
+  BottomBoardDecor,
+  CrownSvg,
+  GoldCoins3D,
+  PlayerAvatar,
+  ScreenHeader,
+} from '../components/LudoDecor';
 
 export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOpponentPaid }) {
-  const opp = opponent || { name: 'Priya Sharma', initials: 'PS', online: true };
+  const opp = opponent || { name: 'Priya Sharma', initials: 'PS', gender: 'female', avatarBg: 'from-pink-500 to-purple-600' };
   const total = stake * 2;
 
   useEffect(() => {
@@ -14,7 +20,7 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
   }, [onOpponentPaid]);
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3.5">
         <ScreenHeader title="Challenge" accentWord="Request" onBack={onBack} />
 
@@ -22,10 +28,12 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
         <div className="flex items-center justify-between px-3 py-1">
           <div className="flex flex-col items-center">
             <div className="relative">
-              <CrownSvg className="w-9 h-7 mx-auto -mb-2 relative z-10" />
-              <div className="w-19 h-19 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.45)] flex items-center justify-center font-display text-xl font-bold text-white">
-                {user.name.slice(0, 2).toUpperCase()}
-              </div>
+              <CrownSvg className="w-9 h-7 mx-auto -mb-2 relative z-10 animate-pulse-glow" />
+              <PlayerAvatar
+                name={user.name}
+                initials={user.name.slice(0, 2).toUpperCase()}
+                size="lg"
+              />
             </div>
             <div className="-mt-2 px-5 py-0.5 rounded-lg bg-gradient-to-b from-blue-500 to-blue-700 border border-blue-300/60 shadow">
               <span className="font-display text-xs font-bold text-white">You</span>
@@ -33,12 +41,11 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
           </div>
 
           <div
-            className="font-display text-4xl font-black italic"
+            className="font-display text-4xl font-black italic animate-pulse-glow"
             style={{
               background: 'linear-gradient(180deg, #FFF7AE 0%, #FBBF24 55%, #D97706 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              filter: 'drop-shadow(0 0 12px rgba(251,191,36,0.7))',
             }}
           >
             VS
@@ -46,16 +53,20 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
 
           <div className="flex flex-col items-center">
             <div className="relative">
-              <CrownSvg className="w-9 h-7 mx-auto -mb-2 relative z-10" />
-              <div className="w-19 h-19 rounded-full bg-gradient-to-br from-pink-500 to-purple-700 border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.45)] flex items-center justify-center font-display text-xl font-bold text-white">
-                {opp.initials}
-              </div>
+              <CrownSvg className="w-9 h-7 mx-auto -mb-2 relative z-10 animate-pulse-glow" />
+              <PlayerAvatar
+                name={opp.name}
+                initials={opp.initials}
+                gender={opp.gender || 'female'}
+                gradient={opp.avatarBg || 'from-pink-500 to-purple-600'}
+                size="lg"
+              />
             </div>
             <div className="-mt-2 px-3.5 py-0.5 rounded-lg bg-gradient-to-b from-purple-500 to-purple-800 border border-purple-300/60 shadow max-w-[120px] truncate">
               <span className="font-display text-xs font-bold text-white">{opp.name}</span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-emerald-300 mt-1 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>Online</span>
             </div>
           </div>
@@ -64,7 +75,7 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
         {/* Challenge Amount Both Sides */}
         <div className="glass-card-gold rounded-2xl p-3.5 space-y-3">
           <div className="flex items-center justify-center gap-2 text-sm font-bold text-white">
-            <Coins className="w-5 h-5 text-amber-400" />
+            <GoldCoins3D className="w-6 h-6" />
             <span>
               Challenge Amount <span className="text-indigo-200 font-normal">(Both Sides)</span>
             </span>
@@ -109,11 +120,10 @@ export function ChallengeRequestScreen({ user, opponent, stake, onBack, onOppone
           </div>
         </div>
 
-        {/* Waiting Button (also clickable to simulate instant payment) */}
         <button
           type="button"
           onClick={onOpponentPaid}
-          className="w-full rounded-full py-3.5 bg-gradient-to-b from-violet-500 via-purple-600 to-indigo-800 border border-violet-300/70 shadow-[0_8px_22px_rgba(124,58,237,0.5)] font-display text-base font-bold text-white flex items-center justify-center gap-2.5 active:scale-[0.98] transition"
+          className="w-full rounded-full py-3.5 bg-gradient-to-b from-violet-500 via-purple-600 to-indigo-800 border border-violet-300/75 shadow-[0_8px_22px_rgba(124,58,237,0.55)] font-display text-base font-bold text-white flex items-center justify-center gap-2.5 active:scale-[0.98] transition"
         >
           <Loader2 className="w-5 h-5 animate-spin" />
           <span>Waiting for Payment</span>

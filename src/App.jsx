@@ -27,16 +27,7 @@ import {
   WalletScreen,
 } from './screens/WalletAndExtraScreens';
 
-const MAIN_NAV_SCREENS = new Set([
-  'home',
-  'find-players',
-  'wallet',
-  'add-money',
-  'withdraw',
-  'transactions',
-  'my-matches',
-  'profile',
-]);
+const AUTH_SCREENS = new Set(['splash', 'login', 'register']);
 
 export default function App() {
   const [screen, setScreen] = useState('splash');
@@ -168,14 +159,27 @@ export default function App() {
     ]);
   };
 
-  const showBottomNav = MAIN_NAV_SCREENS.has(screen);
+  const showBottomNav = !AUTH_SCREENS.has(screen);
   const activeNavTab =
     screen === 'add-money' || screen === 'withdraw' || screen === 'transactions'
       ? 'wallet'
+      : screen === 'challenge-room' || screen === 'find-players'
+      ? 'find-players'
       : screen;
 
+  const fixedFooter = showBottomNav ? (
+    <BottomNav
+      activeTab={activeNavTab}
+      onNavigate={(target) => setScreen(target)}
+      onQuickCreate={() => {
+        setSelectedOpponent(PLAYERS[1]);
+        setScreen('create-challenge');
+      }}
+    />
+  ) : null;
+
   return (
-    <MobileShell>
+    <MobileShell footer={fixedFooter}>
       {screen === 'splash' && <SplashScreen onComplete={handleSplashComplete} />}
 
       {screen === 'login' && (
@@ -329,16 +333,6 @@ export default function App() {
         />
       )}
 
-      {showBottomNav && (
-        <BottomNav
-          activeTab={activeNavTab}
-          onNavigate={(target) => setScreen(target)}
-          onQuickCreate={() => {
-            setSelectedOpponent(PLAYERS[1]);
-            setScreen('create-challenge');
-          }}
-        />
-      )}
     </MobileShell>
   );
 }

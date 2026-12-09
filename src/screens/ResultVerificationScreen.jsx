@@ -1,24 +1,31 @@
 import React from 'react';
-import { Trophy, Check, BarChart3, Coins, Wallet, Home } from 'lucide-react';
-import { BottomBoardDecor, ScreenHeader } from '../components/LudoDecor';
+import { Check, BarChart3, Coins, Wallet, Home, Trophy } from 'lucide-react';
+import {
+  BottomBoardDecor,
+  ConfettiBurst,
+  GoldTrophy3D,
+  ScreenHeader,
+} from '../components/LudoDecor';
 
 export function ResultVerificationScreen({ matchId, stake, onBack, onBackHome }) {
   const total = stake * 2;
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
-      <div className="px-4 pb-3 space-y-3">
+    <div className="flex-1 flex flex-col justify-between relative animate-screen-enter">
+      <ConfettiBurst />
+
+      <div className="px-4 pb-3 space-y-3 relative z-10">
         <ScreenHeader title="Result" accentWord="Verification" onBack={onBack} />
 
         {/* Winner Trophy + Ribbon */}
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-2">
             <span className="text-amber-300 text-2xl">🌿</span>
-            <Trophy className="w-16 h-16 text-amber-400 drop-shadow-[0_0_24px_rgba(251,191,36,0.85)]" />
+            <GoldTrophy3D className="w-18 h-18 animate-pulse-glow" />
             <span className="text-amber-300 text-2xl -scale-x-100">🌿</span>
           </div>
 
-          <div className="-mt-2 px-8 py-1 rounded-xl bg-gradient-to-b from-red-500 via-red-600 to-red-800 border-2 border-amber-300 shadow-[0_6px_18px_rgba(220,38,38,0.65)]">
+          <div className="-mt-2 px-8 py-1 rounded-xl bg-gradient-to-b from-red-500 via-red-600 to-red-800 border-2 border-amber-300 shadow-[0_6px_20px_rgba(220,38,38,0.75)]">
             <span className="font-display text-xl font-black tracking-wider text-white">
               WINNER!
             </span>
@@ -80,7 +87,7 @@ export function ResultVerificationScreen({ matchId, stake, onBack, onBackHome })
         </div>
 
         {/* Credited Banner */}
-        <div className="rounded-2xl bg-gradient-to-r from-emerald-900/90 via-emerald-700/85 to-emerald-900/90 border border-emerald-400/80 shadow-[0_0_22px_rgba(16,185,129,0.35)] px-4 py-3 flex items-center gap-3.5">
+        <div className="rounded-2xl bg-gradient-to-r from-emerald-900/90 via-emerald-700/85 to-emerald-900/90 border border-emerald-400/80 shadow-[0_0_24px_rgba(16,185,129,0.4)] px-4 py-3 flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
             <Wallet className="w-6 h-6 text-white" />
           </div>
@@ -95,7 +102,7 @@ export function ResultVerificationScreen({ matchId, stake, onBack, onBackHome })
         <button
           type="button"
           onClick={onBackHome}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
         >
           <Home className="w-5 h-5" />
           <span>Back to Home</span>

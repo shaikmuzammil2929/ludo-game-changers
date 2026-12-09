@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
-import { Trophy, Check, Clock, UploadCloud } from 'lucide-react';
-import { BottomBoardDecor, ScreenHeader } from '../components/LudoDecor';
+import { Check, Clock, UploadCloud } from 'lucide-react';
+import { BottomBoardDecor, GoldTrophy3D, ScreenHeader } from '../components/LudoDecor';
 
 export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
   const fileRef = useRef(null);
@@ -11,7 +11,7 @@ export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3.5">
         <ScreenHeader title="Match in" accentWord="Progress" onBack={onBack} />
 
@@ -19,7 +19,7 @@ export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-2">
             <span className="text-amber-300 text-2xl">🌿</span>
-            <Trophy className="w-16 h-16 text-amber-400 drop-shadow-[0_0_22px_rgba(251,191,36,0.75)]" />
+            <GoldTrophy3D className="w-16 h-16 animate-pulse-glow" />
             <span className="text-amber-300 text-2xl -scale-x-100">🌿</span>
           </div>
 

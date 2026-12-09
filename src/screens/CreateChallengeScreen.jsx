@@ -16,7 +16,7 @@ export function CreateChallengeScreen({
   const insufficient = stake > walletBalance;
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3">
         <ScreenHeader title="Create" accentWord="Challenge" onBack={onBack} />
 
@@ -126,7 +126,7 @@ export function CreateChallengeScreen({
           type="button"
           disabled={insufficient}
           onClick={onCreate}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <Swords className="w-5 h-5 stroke-[2.5]" />
           <span>Create Challenge</span>

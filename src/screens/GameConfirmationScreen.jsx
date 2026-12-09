@@ -1,6 +1,11 @@
 import React from 'react';
 import { ShieldCheck, Gamepad2, Coins, Trophy, Play, ExternalLink, Info } from 'lucide-react';
-import { BottomBoardDecor, CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import {
+  BottomBoardDecor,
+  CrownSvg,
+  PlayerAvatar,
+  ScreenHeader,
+} from '../components/LudoDecor';
 
 export function GameConfirmationScreen({
   user,
@@ -10,11 +15,11 @@ export function GameConfirmationScreen({
   onBack,
   onOpenLudo,
 }) {
-  const opp = opponent || { name: 'Priya Sharma', initials: 'PS' };
+  const opp = opponent || { name: 'Priya Sharma', initials: 'PS', gender: 'female', avatarBg: 'from-pink-500 to-purple-600' };
   const total = stake * 2;
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3">
         <ScreenHeader title="Game" accentWord="Confirmation" onBack={onBack} />
 
@@ -22,13 +27,13 @@ export function GameConfirmationScreen({
         <div className="flex flex-col items-center text-center -mt-1">
           <div className="flex items-center gap-2">
             <span className="text-amber-300 text-2xl">🌿</span>
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 shadow-[0_0_24px_rgba(52,211,153,0.7)] flex items-center justify-center">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 border-2 border-emerald-200 shadow-[0_0_24px_rgba(52,211,153,0.75)] flex items-center justify-center animate-pulse">
               <ShieldCheck className="w-9 h-9 text-white stroke-[2.4]" />
             </div>
             <span className="text-amber-300 text-2xl -scale-x-100">🌿</span>
           </div>
 
-          <div className="mt-1.5 px-6 py-1 rounded-full bg-gradient-to-b from-amber-500/30 to-amber-700/40 border border-amber-400/75">
+          <div className="mt-1.5 px-6 py-1 rounded-full bg-gradient-to-b from-amber-500/35 to-amber-700/45 border border-amber-400/80">
             <span className="font-display text-lg font-extrabold text-amber-300">
               Game Confirmed!
             </span>
@@ -41,17 +46,19 @@ export function GameConfirmationScreen({
         {/* VS Players */}
         <div className="flex items-center justify-between px-4">
           <div className="flex flex-col items-center">
-            <CrownSvg className="w-8 h-6 -mb-1.5 z-10" />
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 border-2 border-amber-400 flex items-center justify-center font-display text-lg font-bold text-white">
-              {user.name.slice(0, 2).toUpperCase()}
-            </div>
+            <CrownSvg className="w-8 h-6 -mb-1.5 z-10 animate-pulse-glow" />
+            <PlayerAvatar
+              name={user.name}
+              initials={user.name.slice(0, 2).toUpperCase()}
+              size="md"
+            />
             <span className="-mt-2 px-4 py-0.5 rounded-md bg-blue-600 border border-blue-300/60 text-xs font-bold">
               You
             </span>
           </div>
 
           <span
-            className="font-display text-3xl font-black italic"
+            className="font-display text-3xl font-black italic animate-pulse-glow"
             style={{
               background: 'linear-gradient(180deg, #FFF7AE 0%, #FBBF24 55%, #D97706 100%)',
               WebkitBackgroundClip: 'text',
@@ -62,15 +69,19 @@ export function GameConfirmationScreen({
           </span>
 
           <div className="flex flex-col items-center">
-            <CrownSvg className="w-8 h-6 -mb-1.5 z-10" />
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-pink-500 to-purple-700 border-2 border-amber-400 flex items-center justify-center font-display text-lg font-bold text-white">
-              {opp.initials}
-            </div>
+            <CrownSvg className="w-8 h-6 -mb-1.5 z-10 animate-pulse-glow" />
+            <PlayerAvatar
+              name={opp.name}
+              initials={opp.initials}
+              gender={opp.gender || 'female'}
+              gradient={opp.avatarBg || 'from-pink-500 to-purple-600'}
+              size="md"
+            />
             <span className="-mt-2 px-3 py-0.5 rounded-md bg-purple-600 border border-purple-300/60 text-xs font-bold max-w-[110px] truncate">
               {opp.name}
             </span>
             <span className="text-[11px] text-emerald-300 mt-0.5 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Online
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Online
             </span>
           </div>
         </div>
@@ -108,7 +119,7 @@ export function GameConfirmationScreen({
         <button
           type="button"
           onClick={onOpenLudo}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
         >
           <Play className="w-5 h-5 fill-slate-900" />
           <span>Open Ludo App &amp; Play</span>

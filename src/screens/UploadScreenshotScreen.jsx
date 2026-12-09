@@ -12,7 +12,7 @@ export function UploadScreenshotScreen({
   const total = stake * 2;
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3">
         <ScreenHeader title="Upload" accentWord="Screenshot" onBack={onBack} />
 

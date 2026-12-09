@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Users, Trophy } from 'lucide-react';
-import { BottomBoardDecor, CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import { BottomBoardDecor, CrownSvg, PlayerAvatar, ScreenHeader } from '../components/LudoDecor';
 
 export function FindPlayersScreen({ players, onBack, onChallengePlayer }) {
   const [query, setQuery] = useState('');
@@ -21,7 +21,7 @@ export function FindPlayersScreen({ players, onBack, onChallengePlayer }) {
   }, [players, query, filter]);
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3">
         <ScreenHeader
           title="Find"
@@ -86,14 +86,15 @@ export function FindPlayersScreen({ players, onBack, onChallengePlayer }) {
           {filtered.map((player) => (
             <div
               key={player.id}
-              className="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+              className="glass-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 hover:border-amber-400/65 transition"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className={`w-13 h-13 rounded-full bg-gradient-to-br ${player.avatarBg} border-2 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.35)] flex items-center justify-center font-display font-bold text-base text-white shrink-0`}
-                >
-                  {player.initials}
-                </div>
+                <PlayerAvatar
+                  name={player.name}
+                  initials={player.initials}
+                  gender={player.gender}
+                  gradient={player.avatarBg}
+                />
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
@@ -106,7 +107,7 @@ export function FindPlayersScreen({ players, onBack, onChallengePlayer }) {
                   <div className="flex items-center gap-1.5 text-xs mt-0.5">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        player.online ? 'bg-emerald-400' : 'bg-indigo-300/70'
+                        player.online ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-300/70'
                       }`}
                     />
                     <span className={player.online ? 'text-emerald-300 font-medium' : 'text-indigo-200/80'}>
@@ -123,7 +124,7 @@ export function FindPlayersScreen({ players, onBack, onChallengePlayer }) {
 
               <button
                 onClick={() => onChallengePlayer(player)}
-                className="gold-btn rounded-full px-4 py-2 text-xs font-extrabold shrink-0"
+                className="gold-btn btn-shimmer rounded-full px-4 py-2 text-xs font-extrabold shrink-0"
               >
                 Challenge
               </button>

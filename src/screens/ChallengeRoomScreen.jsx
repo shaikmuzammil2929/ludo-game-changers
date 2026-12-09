@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
-import { Trophy, ChevronRight, QrCode, ScanLine, Share2, User } from 'lucide-react';
-import { BottomBoardDecor, CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import { ChevronRight, QrCode, ScanLine, Share2 } from 'lucide-react';
+import {
+  BottomBoardDecor,
+  CrownSvg,
+  GoldTrophy3D,
+  PlayerAvatar,
+  ScreenHeader,
+} from '../components/LudoDecor';
 import { GAME_MODES } from '../data/mockData';
 
 export function ChallengeRoomScreen({
@@ -30,47 +36,49 @@ export function ChallengeRoomScreen({
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between">
+    <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 flex flex-col">
         <ScreenHeader title="Challenge" accentWord="Room" onBack={onBack} />
 
         {/* VS Arena */}
         <div className="flex items-center justify-between px-3 my-4">
-          {/* You */}
           <div className="flex flex-col items-center">
             <div className="relative">
-              <CrownSvg className="w-10 h-8 mx-auto -mb-2 relative z-10" />
-              <div className="w-20 h-20 rounded-full bg-gradient-to-b from-indigo-800 to-indigo-950 border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.4)] flex items-center justify-center">
-                <User className="w-10 h-10 text-indigo-200" />
-              </div>
+              <CrownSvg className="w-10 h-8 mx-auto -mb-2 relative z-10 animate-pulse-glow" />
+              <PlayerAvatar
+                name={user.name}
+                initials={user.name.slice(0, 2).toUpperCase()}
+                size="lg"
+              />
             </div>
             <div className="-mt-2.5 px-6 py-1 rounded-lg bg-gradient-to-b from-blue-500 to-blue-700 border border-blue-300/60 shadow-lg">
               <span className="font-display text-sm font-bold text-white">{user.name}</span>
             </div>
           </div>
 
-          {/* VS */}
           <div
-            className="font-display text-4xl font-black italic tracking-tight"
+            className="font-display text-4xl font-black italic tracking-tight animate-pulse-glow"
             style={{
               background: 'linear-gradient(180deg, #FFF7AE 0%, #FBBF24 55%, #D97706 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
-              filter: 'drop-shadow(0 0 14px rgba(251,191,36,0.65))',
             }}
           >
             VS
           </div>
 
-          {/* Opponent */}
           <div className="flex flex-col items-center">
             <div className="relative">
-              <CrownSvg className="w-10 h-8 mx-auto -mb-2 relative z-10" />
-              <div className="w-20 h-20 rounded-full bg-gradient-to-b from-indigo-800 to-indigo-950 border-2 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.4)] flex items-center justify-center font-display text-xl font-bold text-white">
-                {opponent ? opponent.initials : <User className="w-10 h-10 text-indigo-200" />}
-              </div>
+              <CrownSvg className="w-10 h-8 mx-auto -mb-2 relative z-10 animate-pulse-glow" />
+              <PlayerAvatar
+                name={opponent ? opponent.name : 'Opponent'}
+                initials={opponent ? opponent.initials : 'OP'}
+                gender={opponent ? opponent.gender : 'female'}
+                gradient={opponent ? opponent.avatarBg : 'from-purple-500 to-indigo-700'}
+                size="lg"
+              />
             </div>
-            <div className="-mt-2.5 px-4 py-1 rounded-lg bg-gradient-to-b from-purple-500 to-purple-800 border border-purple-300/60 shadow-lg max-w-[120px] truncate">
+            <div className="-mt-2.5 px-4 py-1 rounded-lg bg-gradient-to-b from-purple-500 to-purple-800 border border-purple-300/60 shadow-lg max-w-[125px] truncate">
               <span className="font-display text-sm font-bold text-white">
                 {opponent ? opponent.name : 'Opponent'}
               </span>
@@ -85,9 +93,7 @@ export function ChallengeRoomScreen({
           className="glass-card-gold rounded-2xl px-4 py-3.5 flex items-center justify-between text-left mb-5 hover:brightness-110 transition"
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center">
-              <Trophy className="w-6 h-6 text-amber-400" />
-            </div>
+            <GoldTrophy3D className="w-11 h-11 shrink-0" />
             <div className="border-l border-indigo-400/35 pl-3.5">
               <p className="text-xs text-indigo-200/85">Match Type</p>
               <p className="font-display text-base font-bold text-white">{matchType}</p>
@@ -131,7 +137,7 @@ export function ChallengeRoomScreen({
         <button
           type="button"
           onClick={handleContinue}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2.5"
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2.5"
         >
           <Share2 className="w-5 h-5 stroke-[2.5]" />
           <span>Share Code</span>
