@@ -11,7 +11,7 @@ import {
   Award,
   CheckCircle2,
 } from 'lucide-react';
-import { CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import { CrownSvg, PlayerAvatar, ScreenHeader } from '../components/LudoDecor';
 
 export function WalletScreen({
   user,
@@ -232,16 +232,18 @@ export function MyMatchesScreen({ matches, onBack, onStartChallenge }) {
   );
 }
 
-export function ProfileScreen({ user, onBack, onLogout }) {
+export function ProfileScreen({ user, onBack, onOpenAdmin, onLogout }) {
   return (
-    <div className="flex-1 flex flex-col px-4 pb-4 space-y-3.5">
+    <div className="flex-1 flex flex-col px-4 pb-4 space-y-3.5 animate-screen-enter">
       <ScreenHeader title="Player" accentWord="Profile" onBack={onBack} />
 
       <div className="glass-card-gold rounded-2xl p-5 flex flex-col items-center text-center">
-        <CrownSvg className="w-10 h-8 -mb-1.5" />
-        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-700 border-2 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.45)] flex items-center justify-center font-display text-2xl font-bold text-white">
-          {user.name.slice(0, 2).toUpperCase()}
-        </div>
+        <CrownSvg className="w-10 h-8 -mb-1.5 animate-pulse-glow" />
+        <PlayerAvatar
+          name={user.name}
+          initials={user.name.slice(0, 2).toUpperCase()}
+          size="lg"
+        />
         <h3 className="font-display text-xl font-bold text-white mt-2">{user.fullName}</h3>
         <p className="text-xs text-amber-300 font-semibold">ID: {user.playerId}</p>
         <p className="text-xs text-indigo-200 mt-0.5">{user.email}</p>
@@ -274,6 +276,15 @@ export function ProfileScreen({ user, onBack, onLogout }) {
           <span className="text-white font-medium">Royal Champion Tier</span>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onOpenAdmin}
+        className="gold-btn btn-shimmer w-full rounded-full py-3 font-display text-sm font-bold flex items-center justify-center gap-2"
+      >
+        <ShieldCheck className="w-4.5 h-4.5" />
+        <span>Open Admin Panel</span>
+      </button>
 
       <button
         type="button"

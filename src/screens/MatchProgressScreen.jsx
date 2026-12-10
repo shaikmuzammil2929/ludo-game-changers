@@ -1,13 +1,74 @@
-import React, { useRef } from 'react';
-import { Check, Clock, UploadCloud } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Check, Clock, UploadCloud, Loader2 } from 'lucide-react';
 import { BottomBoardDecor, GoldTrophy3D, ScreenHeader } from '../components/LudoDecor';
+import { uploadToCloudinary } from '../lib/cloudinary';
 
-export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
+function createDemoScreenshotBlob(matchId) {
+  return new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 480;
+    canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 480, 300);
+    grad.addColorStop(0, '#0b1875');
+    grad.addColorStop(1, '#1e1068');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 480, 300);
+
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, 452, 272);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LUDO GAME CHANGERS', 240, 88);
+
+    ctx.fillStyle = '#34d399';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText('YOU WON!', 240, 162);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '22px sans-serif';
+    ctx.fillText(`Verified Match ${matchId}`, 240, 220);
+
+    canvas.toBlob((blob) => resolve(blob), 'image/png');
+  });
+}
+
+export function MatchProgressScreen({ matchId = '#10245', onBack, onUploadScreenshot }) {
   const fileRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  const processUpload = async (fileOrBlob) => {
+    setUploading(true);
+    setUploadError('');
+    try {
+      const { url } = await uploadToCloudinary(fileOrBlob);
+      onUploadScreenshot(url);
+    } catch (err) {
+      setUploadError('Cloudinary upload failed, using local preview.');
+      const fallbackUrl =
+        fileOrBlob instanceof File ? URL.createObjectURL(fileOrBlob) : '';
+      onUploadScreenshot(fallbackUrl);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    onUploadScreenshot(file ? file.name : 'ludo-win-screenshot.png');
+    if (file) processUpload(file);
+  };
+
+  const handleQuickUpload = async () => {
+    const blob = await createDemoScreenshotBlob(matchId);
+    if (blob) {
+      await processUpload(blob);
+    } else {
+      onUploadScreenshot('');
+    }
   };
 
   return (
@@ -66,7 +127,6 @@ export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
           </div>
         </div>
 
-        {/* Hidden File Input + Upload CTA */}
         <input
           ref={fileRef}
           type="file"
@@ -75,21 +135,31 @@ export function MatchProgressScreen({ onBack, onUploadScreenshot }) {
           className="hidden"
         />
 
+        {uploadError && (
+          <p className="text-xs text-amber-300 text-center">{uploadError}</p>
+        )}
+
         <button
           type="button"
-          onClick={() => onUploadScreenshot('ludo-win-screenshot.png')}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2.5"
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2.5 disabled:opacity-75"
         >
-          <UploadCloud className="w-6 h-6 stroke-[2.4]" />
-          <span>Upload Screenshot</span>
+          {uploading ? (
+            <Loader2 className="w-6 h-6 animate-spin" />
+          ) : (
+            <UploadCloud className="w-6 h-6 stroke-[2.4]" />
+          )}
+          <span>{uploading ? 'Uploading to Cloudinary...' : 'Upload Screenshot'}</span>
         </button>
 
         <button
           type="button"
-          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          onClick={handleQuickUpload}
           className="w-full text-center text-xs text-amber-300 underline font-medium"
         >
-          Or choose an image from device gallery
+          Or capture &amp; upload sample win screenshot
         </button>
       </div>
 

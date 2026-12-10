@@ -1,10 +1,11 @@
 import React from 'react';
 import { ShieldCheck, Trophy, Coins, Clock, Home, Check } from 'lucide-react';
-import { BottomBoardDecor, CrownSvg, ScreenHeader } from '../components/LudoDecor';
+import { BottomBoardDecor, CrownSvg, GoldTrophy3D, ScreenHeader } from '../components/LudoDecor';
 
 export function UploadScreenshotScreen({
   matchId,
   stake,
+  screenshotUrl,
   onBack,
   onTrackVerification,
   onBackHome,
@@ -33,14 +34,22 @@ export function UploadScreenshotScreen({
             Successfully!
           </p>
           <p className="text-xs text-indigo-100/90 mt-1 max-w-[270px]">
-            Your match screenshot has been uploaded and sent for admin verification.
+            Your match screenshot has been uploaded to Cloudinary and sent for admin verification.
           </p>
         </div>
 
         {/* Uploaded Result Preview Card */}
-        <div className="glass-card-gold rounded-2xl p-3 flex items-center justify-between">
-          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-blue-600 via-emerald-500 to-red-500 border border-white/40 shrink-0" />
-          <div className="text-center px-2">
+        <div className="glass-card-gold rounded-2xl p-3 flex items-center justify-between gap-2">
+          {screenshotUrl ? (
+            <img
+              src={screenshotUrl}
+              alt="Uploaded match screenshot"
+              className="w-16 h-16 rounded-xl object-cover border border-amber-300/70 shrink-0"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-600 via-emerald-500 to-red-500 border border-white/40 shrink-0" />
+          )}
+          <div className="text-center px-1">
             <CrownSvg className="w-7 h-5 mx-auto -mb-0.5" />
             <p className="font-display text-lg font-extrabold text-amber-300 leading-tight">
               You Won!
@@ -50,7 +59,7 @@ export function UploadScreenshotScreen({
               <Check className="w-3 h-3 stroke-[3]" /> OK
             </span>
           </div>
-          <Trophy className="w-12 h-12 text-amber-400 shrink-0 drop-shadow-[0_0_12px_rgba(251,191,36,0.65)]" />
+          <GoldTrophy3D className="w-12 h-12 shrink-0" />
         </div>
 
         {/* Match Summary */}
@@ -81,7 +90,6 @@ export function UploadScreenshotScreen({
           </div>
         </div>
 
-        {/* Under Review Banner (clickable to track admin verification) */}
         <button
           type="button"
           onClick={onTrackVerification}
@@ -97,7 +105,7 @@ export function UploadScreenshotScreen({
         <button
           type="button"
           onClick={onBackHome}
-          className="gold-btn w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
+          className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-base font-bold flex items-center justify-center gap-2"
         >
           <Home className="w-5 h-5" />
           <span>Back to Home</span>

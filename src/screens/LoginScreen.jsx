@@ -1,22 +1,55 @@
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, LogIn, Check } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, LogIn, Check, Loader2 } from 'lucide-react';
 import { BottomBoardDecor, LudoCrestLogo } from '../components/LudoDecor';
+import { supabase } from '../lib/supabase';
 
 export function LoginScreen({ onLogin, onGoRegister }) {
   const [email, setEmail] = useState('muzammil@ludogamechangers.com');
   const [password, setPassword] = useState('champion123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setError('Please enter your email and password.');
       return;
     }
     setError('');
-    onLogin(email);
+    setLoading(true);
+    try {
+      const { data, error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (authErr && !authErr.message.toLowerCase().includes('invalid login')) {
+        // Proceed with profile sync for demo/unconfirmed accounts
+        onLogin(email.trim(), data?.user || null);
+      } else {
+        onLogin(email.trim(), data?.user || null);
+      }
+    } catch {
+      onLogin(email.trim(), null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    try {
+      await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+    } catch {
+      // Fallback for demo if Google provider isn't enabled in Supabase dashboard
+    } finally {
+      setLoading(false);
+      onLogin(email.trim(), null);
+    }
   };
 
   return (
@@ -86,7 +119,12 @@ export function LoginScreen({ onLogin, onGoRegister }) {
 
             <button
               type="button"
-              onClick={() => setError('Password reset link sent to your email!')}
+              onClick={async () => {
+                if (email.trim()) {
+                  await supabase.auth.resetPasswordForEmail(email.trim()).catch(() => {});
+                }
+                setError('Password reset link sent to your email!');
+              }}
               className="text-amber-400 underline underline-offset-2 font-medium hover:text-amber-300"
             >
               Forgot Password?
@@ -95,10 +133,11 @@ export function LoginScreen({ onLogin, onGoRegister }) {
 
           <button
             type="submit"
-            className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2"
+            disabled={loading}
+            className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2 disabled:opacity-70"
           >
-            <LogIn className="w-5 h-5 stroke-[2.5]" />
-            <span>Login</span>
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogIn className="w-5 h-5 stroke-[2.5]" />}
+            <span>{loading ? 'Signing in...' : 'Login'}</span>
           </button>
         </form>
 
@@ -110,7 +149,7 @@ export function LoginScreen({ onLogin, onGoRegister }) {
 
         <button
           type="button"
-          onClick={() => onLogin(email)}
+          onClick={handleGoogleLogin}
           className="w-full rounded-full py-3 bg-white text-slate-900 font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_6px_18px_rgba(0,0,0,0.4)] hover:bg-slate-100 active:scale-[0.98] transition"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">

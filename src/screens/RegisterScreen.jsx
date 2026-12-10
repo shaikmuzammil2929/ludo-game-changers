@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { User, Mail, Lock, Eye, EyeOff, UserPlus, Check } from 'lucide-react';
+import { User, Mail, Lock, Eye, EyeOff, UserPlus, Check, Loader2 } from 'lucide-react';
 import { BottomBoardDecor, Dice3D, LudoCrestLogo } from '../components/LudoDecor';
+import { supabase } from '../lib/supabase';
 
 export function RegisterScreen({ onRegister, onGoLogin }) {
   const [fullName, setFullName] = useState('');
@@ -10,12 +11,17 @@ export function RegisterScreen({ onRegister, onGoLogin }) {
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [agreed, setAgreed] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim() || !password.trim()) {
       setError('Please fill in all fields.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -27,13 +33,29 @@ export function RegisterScreen({ onRegister, onGoLogin }) {
       return;
     }
     setError('');
-    onRegister({ fullName: fullName.trim(), email: email.trim() });
+    setLoading(true);
+    try {
+      const { data } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { full_name: fullName.trim() } },
+      });
+      onRegister({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        authUser: data?.user || null,
+      });
+    } catch {
+      onRegister({ fullName: fullName.trim(), email: email.trim(), authUser: null });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="flex-1 flex flex-col justify-between relative animate-screen-enter">
-      <Dice3D className="w-10 h-10 absolute top-16 left-3 -rotate-12 opacity-90 pointer-events-none" />
-      <Dice3D red className="w-10 h-10 absolute top-16 right-3 rotate-12 opacity-90 pointer-events-none" />
+      <Dice3D className="w-10 h-10 absolute top-16 left-3 -rotate-12 opacity-90 pointer-events-none animate-float-slow" />
+      <Dice3D red className="w-10 h-10 absolute top-16 right-3 rotate-12 opacity-90 pointer-events-none animate-float-reverse" />
 
       <div className="px-5 pt-2 pb-3 flex flex-col items-center">
         <LudoCrestLogo compact />
@@ -135,10 +157,11 @@ export function RegisterScreen({ onRegister, onGoLogin }) {
 
           <button
             type="submit"
-            className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2"
+            disabled={loading}
+            className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 mt-2 disabled:opacity-70"
           >
-            <UserPlus className="w-5 h-5 stroke-[2.5]" />
-            <span>Register</span>
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UserPlus className="w-5 h-5 stroke-[2.5]" />}
+            <span>{loading ? 'Creating Account...' : 'Register'}</span>
           </button>
         </form>
 
