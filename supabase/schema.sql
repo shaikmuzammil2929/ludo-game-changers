@@ -74,3 +74,20 @@ values
   ('LGC-104', 'Neha Patel', 'Neha Patel', 'neha@ludogamechangers.com', 960.00, 68, 421, false, 'Last seen 5 min ago', 'female', 'player'),
   ('LGC-105', 'Vikram Reddy', 'Vikram Reddy', 'vikram@ludogamechangers.com', 2210.00, 65, 397, false, 'Last seen 10 min ago', 'male', 'player')
 on conflict (email) do nothing;
+
+-- Seed initial challenges
+insert into public.challenges (match_id, creator_name, creator_email, opponent_name, match_type, room_code, stake, total_amount, status, winner)
+values
+  ('#10244', 'Muzammil', 'muzammil@ludogamechangers.com', 'Rahul Singh', 'Classic Ludo (1 vs 1)', 'LGC-842910', 100.00, 200.00, 'verified', 'Muzammil'),
+  ('#10239', 'Muzammil', 'muzammil@ludogamechangers.com', 'Aakash Verma', 'Quick Ludo (1 vs 1)', 'LGC-519204', 50.00, 100.00, 'verified', 'Aakash Verma'),
+  ('#10231', 'Muzammil', 'muzammil@ludogamechangers.com', 'Neha Patel', 'Classic Ludo (1 vs 1)', 'LGC-330192', 250.00, 500.00, 'verified', 'Muzammil')
+on conflict (match_id) do nothing;
+
+-- Seed initial transactions
+insert into public.transactions (txn_code, user_email, title, amount, type, status)
+values
+  ('TXN-9041', 'muzammil@ludogamechangers.com', 'Match #10244 Won (vs Rahul)', 200.00, 'credit', 'Completed'),
+  ('TXN-9040', 'muzammil@ludogamechangers.com', 'Challenge Entry #10244', 100.00, 'debit', 'Completed'),
+  ('TXN-9039', 'muzammil@ludogamechangers.com', 'Wallet Top-up via UPI', 1000.00, 'credit', 'Completed'),
+  ('TXN-9038', 'muzammil@ludogamechangers.com', 'Bank Withdrawal', 500.00, 'debit', 'Completed')
+on conflict (txn_code) do nothing;
