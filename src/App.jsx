@@ -7,6 +7,11 @@ import {
   INITIAL_USER,
   PLAYERS,
 } from './data/mockData';
+import {
+  INITIAL_SHARE_CODES,
+  INITIAL_WITHDRAWALS,
+  SEEDED_ADMIN_GAMES,
+} from './lib/adminData';
 import { supabase } from './lib/supabase';
 import {
   createChallengeInDb,
@@ -48,9 +53,12 @@ export default function App() {
     PLAYERS.map((p) => ({ ...p, walletBalance: 1850 }))
   );
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
-  const [matches, setMatches] = useState(
-    INITIAL_MATCHES.map((m) => ({ ...m, status: 'verified' }))
-  );
+  const [matches, setMatches] = useState([
+    ...SEEDED_ADMIN_GAMES,
+    ...INITIAL_MATCHES.map((m) => ({ ...m, status: 'verified', creator: 'Muzammil' })),
+  ]);
+  const [withdrawals, setWithdrawals] = useState(INITIAL_WITHDRAWALS);
+  const [shareCodes, setShareCodes] = useState(INITIAL_SHARE_CODES);
 
   // Active challenge state
   const [selectedOpponent, setSelectedOpponent] = useState(PLAYERS[1]);
@@ -349,6 +357,19 @@ export default function App() {
       status: 'Completed',
     };
     setTransactions((prev) => [txn, ...prev]);
+    setWithdrawals((prev) => [
+      {
+        id: `WDR${Math.floor(87422 + Math.random() * 900)}`,
+        user: user.name,
+        email: user.email,
+        amount: val,
+        date: 'Just now',
+        status: 'pending',
+        upi: `${user.name.toLowerCase()}@upi`,
+        color: 'bg-indigo-600',
+      },
+      ...prev,
+    ]);
     await Promise.all([
       updateWalletInDb(user.email, newBalance),
       insertTransactionInDb({
@@ -375,6 +396,19 @@ export default function App() {
       status: 'Completed',
     };
     setTransactions((prev) => [txn, ...prev]);
+    setWithdrawals((prev) => [
+      {
+        id: `WDR${Math.floor(87422 + Math.random() * 900)}`,
+        user: user.name,
+        email: user.email,
+        amount: val,
+        date: 'Just now',
+        status: 'pending',
+        upi: `${user.name.toLowerCase()}@upi`,
+        color: 'bg-indigo-600',
+      },
+      ...prev,
+    ]);
     await Promise.all([
       updateWalletInDb(user.email, newBalance),
       insertTransactionInDb({
@@ -387,6 +421,55 @@ export default function App() {
       }),
     ]);
   };
+
+  const handleApproveWithdrawal = (wdrId) => {
+    setWithdrawals((prev) =>
+      prev.map((w) => (w.id === wdrId ? { ...w, status: 'approved' } : w))
+    );
+  };
+
+  const handleRejectWithdrawal = (wdrId) => {
+    const target = withdrawals.find((w) => w.id === wdrId);
+    setWithdrawals((prev) =>
+      prev.map((w) => (w.id === wdrId ? { ...w, status: 'rejected' } : w))
+    );
+    if (target && target.email === user.email) {
+      setUser((u) => ({ ...u, walletBalance: u.walletBalance + target.amount }));
+    }
+  };
+
+  const handleGenerateShareCode = (code) => {
+    setShareCodes((prev) => [{ code, reward: 50, uses: 0, status: 'Active' }, ...prev]);
+  };
+
+  const handleAdjustPlayerWallet = (playerId, delta) => {
+    setPlayers((prev) =>
+      prev.map((p) =>
+        p.id === playerId
+          ? { ...p, walletBalance: Math.max(0, Number(p.walletBalance || 0) + delta) }
+          : p
+      )
+    );
+  };
+
+  if (screen === 'admin-panel') {
+    return (
+      <AdminPanelScreen
+        players={players}
+        matches={matches}
+        transactions={transactions}
+        withdrawals={withdrawals}
+        shareCodes={shareCodes}
+        onBackToApp={() => setScreen('home')}
+        onApproveMatch={handleAdminApproveMatch}
+        onRejectMatch={handleAdminRejectMatch}
+        onApproveWithdrawal={handleApproveWithdrawal}
+        onRejectWithdrawal={handleRejectWithdrawal}
+        onGenerateShareCode={handleGenerateShareCode}
+        onAdjustPlayerWallet={handleAdjustPlayerWallet}
+      />
+    );
+  }
 
   const showBottomNav = !AUTH_SCREENS.has(screen);
   const activeNavTab =
@@ -570,17 +653,6 @@ export default function App() {
         />
       )}
 
-      {screen === 'admin-panel' && (
-        <AdminPanelScreen
-          players={players}
-          matches={matches}
-          transactions={transactions}
-          onBack={() => setScreen('profile')}
-          onApproveMatch={handleAdminApproveMatch}
-          onRejectMatch={handleAdminRejectMatch}
-          onRefreshData={syncFromSupabase}
-        />
-      )}
     </MobileShell>
   );
 }
