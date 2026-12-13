@@ -46,8 +46,23 @@ import {
 
 const AUTH_SCREENS = new Set(['splash', 'login', 'register']);
 
+function getInitialScreen() {
+  if (typeof window === 'undefined') return 'splash';
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  if (
+    path.includes('/admin') ||
+    hash.includes('admin') ||
+    params.get('page') === 'admin'
+  ) {
+    return 'admin-panel';
+  }
+  return 'splash';
+}
+
 export default function App() {
-  const [screen, setScreen] = useState('splash');
+  const [screen, setScreen] = useState(getInitialScreen);
   const [user, setUser] = useState(INITIAL_USER);
   const [players, setPlayers] = useState(
     PLAYERS.map((p) => ({ ...p, walletBalance: 1850 }))
@@ -119,6 +134,19 @@ export default function App() {
         }))
       );
     }
+  }, []);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      if (
+        window.location.hash.toLowerCase().includes('admin') ||
+        window.location.pathname.toLowerCase().includes('/admin')
+      ) {
+        setScreen('admin-panel');
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useEffect(() => {
@@ -460,7 +488,10 @@ export default function App() {
         transactions={transactions}
         withdrawals={withdrawals}
         shareCodes={shareCodes}
-        onBackToApp={() => setScreen('home')}
+        onBackToApp={() => {
+          window.history.replaceState(null, '', '/');
+          setScreen('home');
+        }}
         onApproveMatch={handleAdminApproveMatch}
         onRejectMatch={handleAdminRejectMatch}
         onApproveWithdrawal={handleApproveWithdrawal}
