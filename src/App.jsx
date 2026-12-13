@@ -8,7 +8,6 @@ import {
   PLAYERS,
 } from './data/mockData';
 import {
-  INITIAL_SHARE_CODES,
   INITIAL_WITHDRAWALS,
   SEEDED_ADMIN_GAMES,
 } from './lib/adminData';
@@ -73,7 +72,6 @@ export default function App() {
     ...INITIAL_MATCHES.map((m) => ({ ...m, status: 'verified', creator: 'Muzammil' })),
   ]);
   const [withdrawals, setWithdrawals] = useState(INITIAL_WITHDRAWALS);
-  const [shareCodes, setShareCodes] = useState(INITIAL_SHARE_CODES);
 
   // Active challenge state
   const [selectedOpponent, setSelectedOpponent] = useState(PLAYERS[1]);
@@ -450,9 +448,19 @@ export default function App() {
     ]);
   };
 
-  const handleApproveWithdrawal = (wdrId) => {
+  const handleApproveWithdrawal = (wdrId, txnId = '') => {
     setWithdrawals((prev) =>
-      prev.map((w) => (w.id === wdrId ? { ...w, status: 'approved' } : w))
+      prev.map((w) =>
+        w.id === wdrId ? { ...w, status: 'approved', txnId: txnId || w.txnId } : w
+      )
+    );
+  };
+
+  const handleMarkWithdrawalPaid = (wdrId, txnId = '') => {
+    setWithdrawals((prev) =>
+      prev.map((w) =>
+        w.id === wdrId ? { ...w, status: 'paid', txnId: txnId || w.txnId } : w
+      )
     );
   };
 
@@ -464,10 +472,6 @@ export default function App() {
     if (target && target.email === user.email) {
       setUser((u) => ({ ...u, walletBalance: u.walletBalance + target.amount }));
     }
-  };
-
-  const handleGenerateShareCode = (code) => {
-    setShareCodes((prev) => [{ code, reward: 50, uses: 0, status: 'Active' }, ...prev]);
   };
 
   const handleAdjustPlayerWallet = (playerId, delta) => {
@@ -487,7 +491,6 @@ export default function App() {
         matches={matches}
         transactions={transactions}
         withdrawals={withdrawals}
-        shareCodes={shareCodes}
         onBackToApp={() => {
           window.history.replaceState(null, '', '/');
           setScreen('home');
@@ -495,8 +498,8 @@ export default function App() {
         onApproveMatch={handleAdminApproveMatch}
         onRejectMatch={handleAdminRejectMatch}
         onApproveWithdrawal={handleApproveWithdrawal}
+        onMarkWithdrawalPaid={handleMarkWithdrawalPaid}
         onRejectWithdrawal={handleRejectWithdrawal}
-        onGenerateShareCode={handleGenerateShareCode}
         onAdjustPlayerWallet={handleAdjustPlayerWallet}
       />
     );
