@@ -47,6 +47,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'decisions', label: 'Challenges & Decisions', icon: Gavel },
   { id: 'withdrawals', label: 'Payments', icon: CreditCard },
+  { id: 'wallet', label: 'Wallet', icon: Wallet },
   { id: 'revenue', label: 'Revenue & Commission', icon: BarChart3 },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'reports', label: 'Reports', icon: TrendingUp },
@@ -1167,6 +1168,71 @@ export function AdminPanelScreen({
                         {w.status}
                       </span>
                     </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ---------------- SECTION: WALLET ---------------- */}
+          {section === 'wallet' && (
+            <div className="space-y-4 max-w-2xl mx-auto md:mx-0">
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => handleSectionSelect('dashboard')}
+                  className="p-1.5 rounded-lg bg-white/10 md:bg-slate-100 text-white md:text-slate-800"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <h2 className="font-display text-xl font-bold text-white md:text-slate-900">
+                  Admin Wallet
+                </h2>
+              </div>
+
+              <div className="rounded-2xl p-5 bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-800 text-white shadow-lg border border-purple-300/30 flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-white/85 font-medium">Platform Commission Wallet</p>
+                  <p className="font-display text-3xl font-extrabold text-amber-300 mt-0.5">
+                    ₹{commissionVal.toLocaleString('en-IN')}
+                  </p>
+                  <p className="text-[11px] text-white/80 mt-1">
+                    Total Pool: ₹{totalRevenueVal.toLocaleString('en-IN')} • Payouts: ₹
+                    {payoutPlayersVal.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <Wallet className="w-12 h-12 text-amber-300 shrink-0" />
+              </div>
+
+              <div className="bg-white text-slate-900 rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-base font-bold">
+                    Wallet Transactions ({transactions.length})
+                  </h3>
+                  <button
+                    onClick={() => handleSectionSelect('withdrawals')}
+                    className="text-xs font-bold text-violet-600 hover:text-violet-700"
+                  >
+                    Withdrawals →
+                  </button>
+                </div>
+
+                <div className="divide-y divide-slate-100 text-xs">
+                  {transactions.map((t) => (
+                    <div key={t.id} className="py-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-slate-900">{t.title}</p>
+                        <p className="text-[11px] text-slate-400">
+                          {t.id} • {t.date}
+                        </p>
+                      </div>
+                      <span
+                        className={`font-display text-sm font-extrabold ${
+                          t.type === 'credit' ? 'text-emerald-600' : 'text-rose-600'
+                        }`}
+                      >
+                        {t.type === 'credit' ? '+' : '-'}₹{t.amount}
+                      </span>
+                    </div>
                   ))}
                 </div>
               </div>
