@@ -1488,8 +1488,8 @@ export function AdminPanelScreen({
             {[
               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
               { id: 'decisions', label: 'Challenges', icon: Star },
-              { id: 'revenue', label: 'Revenue', icon: BarChart3 },
-              { id: 'withdrawals', label: 'Payments', icon: Wallet },
+              { id: 'withdrawals', label: 'Payments', icon: CreditCard },
+              { id: 'wallet', label: 'Wallet', icon: Wallet },
               { id: 'more', label: 'More', icon: MoreHorizontal },
             ].map((item) => {
               const Icon = item.icon;
