@@ -232,7 +232,7 @@ export function MyMatchesScreen({ matches, onBack, onStartChallenge }) {
   );
 }
 
-export function ProfileScreen({ user, onBack, onOpenAdmin, onLogout }) {
+export function ProfileScreen({ user, onBack, onLogout }) {
   return (
     <div className="flex-1 flex flex-col px-4 pb-4 space-y-3.5 animate-screen-enter">
       <ScreenHeader title="Player" accentWord="Profile" onBack={onBack} />
@@ -276,15 +276,6 @@ export function ProfileScreen({ user, onBack, onOpenAdmin, onLogout }) {
           <span className="text-white font-medium">Royal Champion Tier</span>
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={onOpenAdmin}
-        className="gold-btn btn-shimmer w-full rounded-full py-3 font-display text-sm font-bold flex items-center justify-center gap-2"
-      >
-        <ShieldCheck className="w-4.5 h-4.5" />
-        <span>Open Admin Panel</span>
-      </button>
 
       <button
         type="button"

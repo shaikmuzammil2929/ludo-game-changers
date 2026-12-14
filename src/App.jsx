@@ -679,7 +679,6 @@ export default function App() {
         <ProfileScreen
           user={user}
           onBack={() => setScreen('home')}
-          onOpenAdmin={() => setScreen('admin-panel')}
           onLogout={async () => {
             await supabase.auth.signOut().catch(() => {});
             setScreen('login');

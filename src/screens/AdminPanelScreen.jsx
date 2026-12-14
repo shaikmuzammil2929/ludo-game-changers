@@ -211,16 +211,6 @@ export function AdminPanelScreen({
             );
           })}
         </nav>
-
-        <div className="p-3 border-t border-white/10">
-          <button
-            onClick={onBackToApp}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display text-xs font-extrabold transition"
-          >
-            <LogOut className="w-4 h-4" />
-            {sidebarOpen && <span>Back to Player App</span>}
-          </button>
-        </div>
       </aside>
 
       {/* ==================== MOBILE SLIDE-OUT DRAWER ==================== */}
@@ -266,16 +256,6 @@ export function AdminPanelScreen({
                   </button>
                 );
               })}
-            </div>
-
-            <div className="p-3 border-t border-white/10">
-              <button
-                onClick={onBackToApp}
-                className="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-display text-xs font-extrabold flex items-center justify-center gap-2"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Back to Player App</span>
-              </button>
             </div>
           </div>
         </div>
@@ -1025,93 +1005,45 @@ export function AdminPanelScreen({
             </div>
           )}
 
-          {/* ---------------- SECTION: PAYMENTS / WITHDRAWAL REQUESTS (image copy 22.png) ---------------- */}
+          {/* ---------------- SECTION: PAYMENTS / WITHDRAWAL REQUESTS (Single-screen upper + scrollable lower) ---------------- */}
           {section === 'withdrawals' && activeWithdrawal && (
-            <div className="space-y-4 max-w-2xl mx-auto md:mx-0">
-              <div className="flex items-center justify-center md:justify-start gap-2">
-                <Wallet className="w-6 h-6 text-amber-400" />
-                <h2 className="font-display text-xl font-extrabold text-white md:text-slate-900">
-                  Withdrawal Requests
-                </h2>
-              </div>
-
-              {/* Top 3 Gradient KPI Cards */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-2xl p-3 bg-gradient-to-br from-amber-500 via-orange-500 to-purple-700 text-white shadow-lg">
-                  <div className="flex items-center gap-2">
-                    <Hourglass className="w-6 h-6 shrink-0" />
-                    <div>
-                      <p className="font-display text-lg font-extrabold leading-none">
-                        {28 + pendingWithdrawals.length}
-                      </p>
-                      <p className="text-[10px] text-white/90 mt-0.5 leading-tight">
-                        Pending Requests
-                      </p>
-                    </div>
-                  </div>
+            <div className="h-[calc(100dvh-136px)] md:h-auto flex flex-col gap-2.5 max-w-2xl mx-auto md:mx-0 overflow-hidden md:overflow-visible">
+              <div className="flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2">
+                  <Wallet className="w-5 h-5 text-amber-400" />
+                  <h2 className="font-display text-lg font-extrabold text-white md:text-slate-900">
+                    Withdrawal Requests
+                  </h2>
                 </div>
-
-                <div className="rounded-2xl p-3 bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-lg">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-6 h-6 shrink-0" />
-                    <div>
-                      <p className="font-display text-lg font-extrabold leading-none">
-                        {77 + withdrawals.filter((w) => w.status === 'approved' || w.status === 'paid').length}
-                      </p>
-                      <p className="text-[10px] text-white/90 mt-0.5 leading-tight">
-                        Approved Today
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl p-3 bg-gradient-to-br from-cyan-500 to-blue-700 text-white shadow-lg">
-                  <div className="flex items-center gap-2">
-                    <Coins className="w-6 h-6 shrink-0" />
-                    <div>
-                      <p className="font-display text-base font-extrabold leading-none">
-                        ₹1,26,500
-                      </p>
-                      <p className="text-[10px] text-white/90 mt-0.5 leading-tight">
-                        Total Withdrawals
-                      </p>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 md:bg-amber-100 md:text-amber-800 border border-amber-400/40">
+                    {28 + pendingWithdrawals.length} Pending
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 md:bg-emerald-100 md:text-emerald-800 border border-emerald-400/40">
+                    ₹1,26,500
+                  </span>
                 </div>
               </div>
 
-              {/* Request Details Card */}
-              <div className="rounded-2xl p-4 bg-gradient-to-b from-[#1a145c]/95 to-[#120d42]/95 md:bg-none md:bg-white border border-indigo-400/40 md:border-slate-200 text-white md:text-slate-900 shadow-lg space-y-3">
-                <h3 className="font-display text-base font-bold">Request Details</h3>
-
-                {/* Top Summary */}
-                <div className="p-3 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
+              {/* Upper: Compact Request Details Card */}
+              <div className="shrink-0 rounded-2xl p-3 bg-gradient-to-b from-[#1a145c]/95 to-[#120d42]/95 md:bg-none md:bg-white border border-indigo-400/40 md:border-slate-200 text-white md:text-slate-900 shadow-lg space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
                     <PlayerAvatar name={activeWithdrawal.user} initials={activeWithdrawal.user.slice(0, 2)} size="sm" />
-                    <div>
-                      <p className="text-[10px] text-indigo-200 md:text-slate-400">User Name</p>
-                      <p className="font-display text-sm font-bold">{activeWithdrawal.user}</p>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold truncate">{activeWithdrawal.user}</p>
                       <p className="text-[10px] text-indigo-200 md:text-slate-500">
-                        Request ID <span className="font-bold text-white md:text-slate-900">{activeWithdrawal.id}</span>
+                        {activeWithdrawal.id} • {activeWithdrawal.shortDate || activeWithdrawal.date}
                       </p>
                     </div>
                   </div>
 
-                  <div>
-                    <p className="text-[10px] text-indigo-200 md:text-slate-400">Amount</p>
-                    <p className="font-display text-base font-extrabold text-amber-300 md:text-slate-900">
+                  <div className="text-right shrink-0">
+                    <p className="font-display text-base font-extrabold text-amber-300 md:text-slate-900 leading-none">
                       ₹{activeWithdrawal.amount.toLocaleString('en-IN')}
                     </p>
-                    <p className="text-[10px] text-indigo-200 md:text-slate-500">
-                      Method: <span className="font-bold">{activeWithdrawal.method || 'UPI'}</span>
-                    </p>
-                  </div>
-
-                  <div className="text-right">
-                    <p className="text-[10px] text-indigo-200 md:text-slate-400">Requested Date</p>
-                    <p className="font-semibold">{activeWithdrawal.date}</p>
                     <span
-                      className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize ${
+                      className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold capitalize ${
                         activeWithdrawal.status === 'approved'
                           ? 'bg-emerald-500 text-white'
                           : activeWithdrawal.status === 'paid'
@@ -1126,123 +1058,103 @@ export function AdminPanelScreen({
                   </div>
                 </div>
 
-                {/* View Bank Details */}
-                <div className="p-3.5 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 flex items-center justify-between gap-3">
-                  <div className="space-y-1 text-xs flex-1">
-                    <p className="font-display text-sm font-bold flex items-center gap-1.5 mb-1.5">
-                      <Landmark className="w-4 h-4 text-sky-300 md:text-violet-600" />
-                      <span>View Bank Details</span>
-                    </p>
-                    <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
-                      <span className="text-indigo-200 md:text-slate-500">Account Holder</span>
-                      <span className="font-semibold">: {activeWithdrawal.user}</span>
-                      <span className="text-indigo-200 md:text-slate-500">Bank Name</span>
-                      <span className="font-semibold">: {activeWithdrawal.bankName || 'State Bank of India'}</span>
-                      <span className="text-indigo-200 md:text-slate-500">Account Number</span>
-                      <span className="font-semibold">: {activeWithdrawal.accountNo || '4213 78XX XXXX 9087'}</span>
-                      <span className="text-indigo-200 md:text-slate-500">IFSC</span>
-                      <span className="font-semibold">: {activeWithdrawal.ifsc || 'SBIN0007421'}</span>
-                      <span className="text-indigo-200 md:text-slate-500">UPI ID</span>
-                      <span className="font-semibold">: {activeWithdrawal.upi}</span>
-                    </div>
-                  </div>
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/30 to-indigo-700/40 border border-indigo-400/30 flex items-center justify-center shrink-0">
-                    <Landmark className="w-9 h-9 text-indigo-200 md:text-violet-600" />
-                  </div>
+                {/* Compact Bank Details */}
+                <div className="p-2.5 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
+                  <span className="text-indigo-200 md:text-slate-500 truncate">
+                    Bank: <strong className="text-white md:text-slate-900">{activeWithdrawal.bankName || 'State Bank of India'}</strong>
+                  </span>
+                  <span className="text-indigo-200 md:text-slate-500 truncate">
+                    IFSC: <strong className="text-white md:text-slate-900">{activeWithdrawal.ifsc || 'SBIN0007421'}</strong>
+                  </span>
+                  <span className="text-indigo-200 md:text-slate-500 truncate">
+                    A/C: <strong className="text-white md:text-slate-900">{activeWithdrawal.accountNo || '4213 78XX 9087'}</strong>
+                  </span>
+                  <span className="text-indigo-200 md:text-slate-500 truncate">
+                    UPI: <strong className="text-amber-300 md:text-violet-700">{activeWithdrawal.upi}</strong>
+                  </span>
                 </div>
 
-                {/* Payment Confirmation */}
-                <div className="p-3.5 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 space-y-2.5">
-                  <p className="font-display text-sm font-bold flex items-center gap-1.5">
-                    <CreditCard className="w-4 h-4 text-sky-300 md:text-violet-600" />
-                    <span>Payment Confirmation</span>
-                  </p>
+                {/* Payment Confirmation Controls */}
+                <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-900/60 md:bg-slate-50 border border-indigo-400/35 md:border-slate-200">
+                  <Paperclip className="w-3.5 h-3.5 text-indigo-300 md:text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={txnInput}
+                    onChange={(e) => setTxnInput(e.target.value)}
+                    placeholder="Upload Transaction ID"
+                    className="bg-transparent w-full text-[11px] text-white md:text-slate-800 placeholder:text-indigo-200/60 md:placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setTxnInput(`UTR${Math.floor(4364000000 + Math.random() * 999999)}`)}
+                    className="p-1 rounded-lg bg-violet-600 text-white shrink-0"
+                    title="Auto-fill UTR"
+                  >
+                    <Upload className="w-3 h-3" />
+                  </button>
+                </div>
 
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-indigo-900/60 md:bg-white border border-indigo-400/35 md:border-slate-200">
-                    <Paperclip className="w-4 h-4 text-indigo-300 md:text-slate-400 shrink-0" />
-                    <input
-                      type="text"
-                      value={txnInput}
-                      onChange={(e) => setTxnInput(e.target.value)}
-                      placeholder="Upload Transaction ID"
-                      className="bg-transparent w-full text-xs text-white md:text-slate-800 placeholder:text-indigo-200/60 md:placeholder:text-slate-400 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setTxnInput(`UTR${Math.floor(4364000000 + Math.random() * 999999)}`)}
-                      className="p-1.5 rounded-lg bg-violet-600 text-white"
-                      title="Auto-fill UTR"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleConfirmPayment}
-                      className="py-2.5 rounded-full bg-gradient-to-r from-violet-600 to-purple-500 text-white font-display text-xs font-bold flex items-center justify-center gap-1.5 shadow-md"
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Confirm Payment</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleMarkPaid}
-                      className="py-2.5 rounded-full bg-indigo-900/80 md:bg-slate-800 border border-indigo-400/40 text-white font-display text-xs font-bold flex items-center justify-center gap-1.5"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Mark as Paid</span>
-                    </button>
-                  </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmPayment}
+                    className="py-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-500 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1 shadow-md"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Confirm Payment</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMarkPaid}
+                    className="py-2 rounded-full bg-indigo-900/80 md:bg-slate-800 border border-indigo-400/40 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Mark as Paid</span>
+                  </button>
                 </div>
               </div>
 
-              {/* All Withdrawal Requests List */}
-              <div className="rounded-2xl p-4 bg-gradient-to-b from-[#1a145c]/95 to-[#120d42]/95 md:bg-none md:bg-white border border-indigo-400/40 md:border-slate-200 text-white md:text-slate-900 shadow-lg space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold">All Withdrawal Requests</h3>
+              {/* Lower: Scrollable All Withdrawal Requests List */}
+              <div className="flex-1 min-h-0 flex flex-col rounded-2xl p-3 bg-gradient-to-b from-[#1a145c]/95 to-[#120d42]/95 md:bg-none md:bg-white border border-indigo-400/40 md:border-slate-200 text-white md:text-slate-900 shadow-lg">
+                <div className="flex items-center justify-between mb-2 shrink-0">
+                  <h3 className="font-display text-sm font-bold">All Withdrawal Requests</h3>
                   <select
                     value={wdrTimeFilter}
                     onChange={(e) => setWdrTimeFilter(e.target.value)}
-                    className="px-3 py-1 rounded-full bg-indigo-950/80 md:bg-slate-100 border border-indigo-400/40 md:border-slate-200 text-xs font-semibold"
+                    className="px-2.5 py-0.5 rounded-full bg-indigo-950/80 md:bg-slate-100 border border-indigo-400/40 md:border-slate-200 text-[11px] font-semibold"
                   >
                     <option>Today</option>
                     <option>This Week</option>
                   </select>
                 </div>
 
-                <div className="space-y-2">
+                <div className="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
                   {withdrawals.map((w) => (
                     <button
                       key={w.id}
                       onClick={() => setSelectedWdrId(w.id)}
-                      className={`w-full p-2.5 rounded-xl flex items-center justify-between gap-2 text-left transition border ${
+                      className={`w-full p-2 rounded-xl flex items-center justify-between gap-2 text-left transition border ${
                         activeWithdrawal.id === w.id
-                          ? 'bg-indigo-900/75 md:bg-violet-50 border-amber-400/70 md:border-violet-400'
+                          ? 'bg-indigo-900/80 md:bg-violet-50 border-amber-400/80 md:border-violet-400'
                           : 'bg-indigo-950/55 md:bg-slate-50 border-indigo-400/20 md:border-slate-200'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <PlayerAvatar name={w.user} initials={w.user.slice(0, 2)} size="sm" />
                         <div className="min-w-0">
                           <p className="font-display text-xs font-bold truncate">{w.id}</p>
-                          <p className="text-[11px] text-indigo-200 md:text-slate-500 truncate">
+                          <p className="text-[10px] text-indigo-200 md:text-slate-500 truncate">
                             {w.user}
                           </p>
                         </div>
                       </div>
 
-                      <span className="font-display text-sm font-extrabold">
+                      <span className="font-display text-xs font-extrabold shrink-0">
                         ₹{w.amount.toLocaleString('en-IN')}
                       </span>
 
-                      <span className="hidden sm:block text-[10px] text-indigo-200 md:text-slate-400">
-                        {w.shortDate || w.date}
-                      </span>
-
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold capitalize shrink-0 ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize shrink-0 ${
                           w.status === 'approved'
                             ? 'bg-emerald-500 text-white'
                             : w.status === 'paid'
@@ -1372,20 +1284,9 @@ export function AdminPanelScreen({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-sm font-bold text-emerald-600">
-                        ₹{Number(p.walletBalance || 0).toLocaleString('en-IN')}
-                      </span>
-                      <button
-                        onClick={() => {
-                          onAdjustPlayerWallet(p.id, 100);
-                          showToast(`Added ₹100 bonus to ${p.name}`);
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-violet-100 hover:bg-violet-200 text-violet-700 text-xs font-bold"
-                      >
-                        +₹100
-                      </button>
-                    </div>
+                    <span className="font-display text-sm font-bold text-emerald-600 shrink-0">
+                      ₹{Number(p.walletBalance || 0).toLocaleString('en-IN')}
+                    </span>
                   </div>
                 ))}
               </div>
