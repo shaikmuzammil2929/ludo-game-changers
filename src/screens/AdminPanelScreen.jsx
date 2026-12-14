@@ -1488,20 +1488,16 @@ export function AdminPanelScreen({
             {[
               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
               { id: 'decisions', label: 'Challenges', icon: Star },
+              { id: 'revenue', label: 'Revenue', icon: BarChart3 },
               { id: 'withdrawals', label: 'Payments', icon: CreditCard },
               { id: 'wallet', label: 'Wallet', icon: Wallet },
-              { id: 'more', label: 'More', icon: MoreHorizontal },
             ].map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() =>
-                    item.id === 'more'
-                      ? setMobileDrawerOpen(true)
-                      : handleSectionSelect(item.id)
-                  }
+                  onClick={() => handleSectionSelect(item.id)}
                   className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition ${
                     active
                       ? 'bg-gradient-to-b from-violet-500 to-purple-700 text-white shadow-[0_0_16px_rgba(139,92,246,0.7)]'
