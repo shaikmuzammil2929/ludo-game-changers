@@ -25,6 +25,13 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists total_earnings numeric(12,2) not null default 0.00;
+alter table public.profiles add column if not exists total_deposits numeric(12,2) not null default 0.00;
+alter table public.profiles add column if not exists total_withdrawals numeric(12,2) not null default 0.00;
+alter table public.profiles add column if not exists games_won integer not null default 0;
+alter table public.profiles add column if not exists challenges_won integer not null default 0;
+alter table public.profiles add column if not exists last_win_at timestamptz;
+
 create index if not exists idx_profiles_leaderboard on public.profiles (games_won desc, total_earnings desc, last_win_at asc);
 
 -- 2. Bank Accounts
@@ -63,6 +70,11 @@ create table if not exists public.challenges (
   created_at timestamptz not null default now(),
   completed_at timestamptz
 );
+
+alter table public.challenges add column if not exists opponent_email text;
+alter table public.challenges add column if not exists winner_email text;
+alter table public.challenges add column if not exists remarks text;
+alter table public.challenges add column if not exists completed_at timestamptz;
 
 create index if not exists idx_challenges_status on public.challenges (status, created_at desc);
 
@@ -109,6 +121,9 @@ create table if not exists public.transactions (
   proof_url text,
   created_at timestamptz not null default now()
 );
+
+alter table public.transactions add column if not exists category text not null default 'game';
+alter table public.transactions add column if not exists proof_url text;
 
 create index if not exists idx_transactions_email on public.transactions (user_email, created_at desc);
 
