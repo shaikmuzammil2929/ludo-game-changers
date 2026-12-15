@@ -95,6 +95,15 @@
     inset 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
+/* Prevent browser autofill from turning dark inputs white */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0 1000px #12124d inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
