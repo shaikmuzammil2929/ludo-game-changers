@@ -27,6 +27,26 @@ export function ResetPasswordScreen({ onDone }) {
 
     setLoading(true);
     try {
+      const params = new URLSearchParams(window.location.search);
+      const resetToken = params.get('reset_token');
+
+      if (resetToken) {
+        const res = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: resetToken, password }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setError(json?.error || 'Invalid or expired reset link.');
+          return;
+        }
+        window.history.replaceState(null, '', '/');
+        setSuccess('Password updated successfully! Redirecting to login...');
+        setTimeout(() => onDone(), 1500);
+        return;
+      }
+
       const { error: updErr } = await supabase.auth.updateUser({ password });
       if (updErr) {
         setError(updErr.message);

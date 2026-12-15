@@ -57,13 +57,16 @@ export function LoginScreen({ onLoginSuccess, onGoRegister }) {
     }
     setLoading(true);
     try {
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: `${window.location.origin}/#reset-password`,
+      const res = await fetch('/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
       });
-      if (resetErr) {
-        setError(resetErr.message);
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error || 'Failed to send reset email.');
       } else {
-        setSuccessMsg(`Password reset link sent to ${cleanEmail}. Check your inbox.`);
+        setSuccessMsg(json?.message || `Password reset link sent to ${cleanEmail}.`);
       }
     } catch (err) {
       setError(err?.message || 'Failed to send reset email.');

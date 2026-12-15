@@ -52,7 +52,11 @@ function getInitialScreen() {
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
   const params = new URLSearchParams(window.location.search);
-  if (hash.includes('reset-password') || hash.includes('type=recovery')) {
+  if (
+    params.get('reset_token') ||
+    hash.includes('reset-password') ||
+    hash.includes('type=recovery')
+  ) {
     return 'reset-password';
   }
   if (

@@ -11,6 +11,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^0.469.0",
+    "nodemailer": "^10.6.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

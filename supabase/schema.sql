@@ -138,3 +138,37 @@ create policy "withdrawals_all" on public.withdrawals for all using (true) with 
 
 drop policy if exists "transactions_all" on public.transactions;
 create policy "transactions_all" on public.transactions for all using (true) with check (true);
+
+-- 8. OTP Verifications (for Nodemailer SMTP OTP)
+create table if not exists public.otp_verifications (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  otp_hash text not null,
+  purpose text not null default 'signup' check (purpose in ('signup', 'reset')),
+  attempts integer not null default 0,
+  used boolean not null default false,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_otp_email on public.otp_verifications (email, created_at desc);
+
+alter table public.otp_verifications enable row level security;
+drop policy if exists "otp_all" on public.otp_verifications;
+create policy "otp_all" on public.otp_verifications for all using (true) with check (true);
+
+-- 9. Password Reset Tokens
+create table if not exists public.password_resets (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  token_hash text unique not null,
+  used boolean not null default false,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_resets_token on public.password_resets (token_hash);
+
+alter table public.password_resets enable row level security;
+drop policy if exists "resets_all" on public.password_resets;
+create policy "resets_all" on public.password_resets for all using (true) with check (true);

@@ -50,23 +50,19 @@ export function RegisterScreen({ onRegisterSuccess, onGoLogin }) {
 
     setLoading(true);
     try {
-      const { data, error: signUpErr } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: { data: { full_name: cleanName } },
+      const otpRes = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, purpose: 'signup' }),
       });
-
-      if (signUpErr) {
-        setError(signUpErr.message);
+      const otpJson = await otpRes.json();
+      if (!otpRes.ok) {
+        setError(otpJson?.error || 'Failed to send verification OTP.');
         return;
       }
 
-      if (data?.session && data?.user) {
-        await onRegisterSuccess({ fullName: cleanName, email: cleanEmail, authUser: data.user });
-      } else {
-        setOtpStep(true);
-        setInfoMsg(`Verification code sent to ${cleanEmail}. Enter the OTP below.`);
-      }
+      setOtpStep(true);
+      setInfoMsg(`6-digit OTP sent to ${cleanEmail}. Check your inbox.`);
     } catch (err) {
       setError(err?.message || 'Registration failed. Please try again.');
     } finally {
@@ -84,22 +80,32 @@ export function RegisterScreen({ onRegisterSuccess, onGoLogin }) {
     setLoading(true);
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const { data, error: otpErr } = await supabase.auth.verifyOtp({
-        email: cleanEmail,
-        token: otpCode.trim(),
-        type: 'signup',
+      const verifyRes = await fetch('/api/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, otp: otpCode.trim() }),
       });
-      if (otpErr) {
-        setError(otpErr.message);
+      const verifyJson = await verifyRes.json();
+      if (!verifyRes.ok || !verifyJson?.verified) {
+        setError(verifyJson?.error || 'Invalid or expired OTP.');
         return;
       }
-      if (data?.user) {
-        await onRegisterSuccess({
-          fullName: fullName.trim(),
-          email: cleanEmail,
-          authUser: data.user,
-        });
+
+      const { data, error: signUpErr } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { full_name: fullName.trim() } },
+      });
+      if (signUpErr) {
+        setError(signUpErr.message);
+        return;
       }
+
+      await onRegisterSuccess({
+        fullName: fullName.trim(),
+        email: cleanEmail,
+        authUser: data?.user || { email: cleanEmail },
+      });
     } catch (err) {
       setError(err?.message || 'Invalid or expired OTP.');
     } finally {
@@ -112,14 +118,16 @@ export function RegisterScreen({ onRegisterSuccess, onGoLogin }) {
     setInfoMsg('');
     setLoading(true);
     try {
-      const { error: resendErr } = await supabase.auth.resend({
-        type: 'signup',
-        email: email.trim().toLowerCase(),
+      const res = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), purpose: 'signup' }),
       });
-      if (resendErr) {
-        setError(resendErr.message);
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error || 'Failed to resend OTP.');
       } else {
-        setInfoMsg('A new OTP has been sent to your email.');
+        setInfoMsg('A new OTP has been sent to your email inbox.');
       }
     } catch (err) {
       setError(err?.message || 'Failed to resend OTP.');
