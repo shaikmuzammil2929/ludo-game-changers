@@ -80,16 +80,26 @@ export function LoginScreen({ onLoginSuccess, onGoRegister }) {
     setSuccessMsg('');
     setLoading(true);
     try {
-      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+      const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          },
+        },
       });
       if (oauthErr) {
         setError(oauthErr.message);
+        setLoading(false);
+        return;
+      }
+      if (data?.url) {
+        window.location.assign(data.url);
       }
     } catch (err) {
       setError(err?.message || 'Google sign-in failed.');
-    } finally {
       setLoading(false);
     }
   };

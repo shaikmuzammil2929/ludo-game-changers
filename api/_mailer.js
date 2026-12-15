@@ -19,17 +19,19 @@ export function sha256(value) {
 }
 
 export function createTransporter() {
-  const user = process.env.SMTP_USER;
+  const user = (process.env.SMTP_USER || '').trim();
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!user || !pass) {
-    throw new Error('SMTP_USER and SMTP_PASS environment variables are required.');
+    throw new Error('SMTP_USER and SMTP_PASS environment variables are not set in Vercel.');
   }
 
+  const port = Number(process.env.SMTP_PORT || 465);
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: Number(process.env.SMTP_PORT || 465),
-    secure: true,
+    port,
+    secure: port === 465,
     auth: { user, pass },
+    tls: { rejectUnauthorized: false },
   });
 }
 
