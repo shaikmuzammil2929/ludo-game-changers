@@ -38,20 +38,24 @@ export default async function handler(req, res) {
     const transporter = createTransporter();
     await transporter.sendMail({
       from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to: email,
-      subject: 'Reset Your Ludo Game Changers Password',
+      subject: 'Password reset link for Ludo Game Changers',
+      text: `Hello,\n\nWe received a request to reset the password for ${email}.\n\nOpen this link to set a new password (expires in 30 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.\n\nLudo Game Changers`,
       html: renderEmailTemplate({
-        title: 'Password Reset Request',
-        subtitle: 'Click the button below to set a new password',
+        title: 'Reset Your Password',
+        subtitle: 'Account security request',
         bodyHtml: `
-          <p style="margin:0 0 12px;">Hello Champion,</p>
-          <p style="margin:0 0 18px;">We received a request to reset the password for <strong>${email}</strong>.</p>
-          <div style="text-align:center; margin:20px 0;">
-            <a href="${resetUrl}" style="display:inline-block; background:#fbbf24; color:#0f172a; font-weight:800; font-size:15px; text-decoration:none; padding:12px 28px; border-radius:999px;">
+          <p style="margin:0 0 12px;">Hello,</p>
+          <p style="margin:0 0 16px;">We received a request to reset the password for <strong>${email}</strong>.</p>
+          <p style="margin:18px 0;">
+            <a href="${resetUrl}" style="display:inline-block; background-color:#4f46e5; color:#ffffff; font-weight:600; font-size:14px; text-decoration:none; padding:11px 22px; border-radius:8px;">
               Reset Password
             </a>
-          </div>
-          <p style="margin:0; font-size:12px; color:#cbd5e1;">This link expires in <strong>30 minutes</strong> and can only be used once.</p>
+          </p>
+          <p style="margin:0 0 8px; font-size:12px; color:#64748b;">Or copy and paste this link in your browser:</p>
+          <p style="margin:0 0 12px; font-size:12px; color:#4f46e5; word-break:break-all;">${resetUrl}</p>
+          <p style="margin:0; font-size:12px; color:#64748b;">This link expires in 30 minutes and can only be used once.</p>
         `,
       }),
     });

@@ -63,14 +63,16 @@ export default async function handler(req, res) {
     const transporter = createTransporter();
     await transporter.sendMail({
       from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to: record.email,
-      subject: 'Your Password Was Successfully Reset',
+      subject: 'Your Ludo Game Changers password was updated',
+      text: `Hello,\n\nYour Ludo Game Changers password for ${record.email} has been updated.\n\nIf you did not make this change, please contact support immediately.\n\nLudo Game Changers`,
       html: renderEmailTemplate({
         title: 'Password Updated',
         subtitle: 'Security confirmation',
         bodyHtml: `
           <p style="margin:0 0 10px;">Your Ludo Game Changers password for <strong>${record.email}</strong> has been updated.</p>
-          <p style="margin:0; font-size:12px; color:#cbd5e1;">If you did not make this change, contact support immediately.</p>
+          <p style="margin:0; font-size:13px; color:#64748b;">If you did not make this change, contact support immediately.</p>
         `,
       }),
     });

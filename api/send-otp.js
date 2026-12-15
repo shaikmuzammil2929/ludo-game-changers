@@ -56,20 +56,20 @@ export default async function handler(req, res) {
     const transporter = createTransporter();
     await transporter.sendMail({
       from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
+      replyTo: process.env.SMTP_USER,
       to: email,
-      subject: 'Your Ludo Game Changers Verification OTP',
+      subject: `${otp} is your Ludo Game Changers verification code`,
+      text: `Hello,\n\nYour Ludo Game Changers verification code is: ${otp}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.\n\nLudo Game Changers`,
       html: renderEmailTemplate({
-        title: 'Email Verification OTP',
-        subtitle: 'Use this one-time code to verify your account',
+        title: 'Verify Your Email Address',
+        subtitle: 'One-time verification code',
         bodyHtml: `
-          <p style="margin:0 0 12px;">Hello Champion,</p>
-          <p style="margin:0 0 16px;">Enter the following 6-digit OTP to complete your verification:</p>
-          <div style="text-align:center; margin:18px 0;">
-            <span style="display:inline-block; background:#fbbf24; color:#0f172a; font-size:28px; font-weight:900; letter-spacing:8px; padding:12px 24px; border-radius:12px;">
-              ${otp}
-            </span>
+          <p style="margin:0 0 12px;">Hello,</p>
+          <p style="margin:0 0 16px;">Use the verification code below to complete your sign-up:</p>
+          <div style="background-color:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; padding:14px 20px; text-align:center; margin:16px 0;">
+            <span style="font-size:26px; font-weight:700; letter-spacing:6px; color:#0f172a;">${otp}</span>
           </div>
-          <p style="margin:0; font-size:12px; color:#cbd5e1;">This OTP expires in <strong>10 minutes</strong>. Do not share it with anyone.</p>
+          <p style="margin:0; font-size:13px; color:#64748b;">This code expires in 10 minutes. Please do not share it with anyone.</p>
         `,
       }),
     });
