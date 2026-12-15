@@ -42,6 +42,7 @@ import {
   RevenueAreaChart,
 } from '../components/AdminCharts';
 import { CrownSvg, Dice3D, LudoPawn, PlayerAvatar } from '../components/LudoDecor';
+import { uploadToCloudinary } from '../lib/cloudinary';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -80,8 +81,10 @@ export function AdminPanelScreen({
   const [winnerChoice, setWinnerChoice] = useState({});
 
   // Payments / Withdrawals state (image copy 22.png)
-  const [selectedWdrId, setSelectedWdrId] = useState(withdrawals[0]?.id || '#WD98231');
+  const [selectedWdrId, setSelectedWdrId] = useState(withdrawals[0]?.id || '');
   const [txnInput, setTxnInput] = useState('');
+  const [proofUrlInput, setProofUrlInput] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [wdrTimeFilter, setWdrTimeFilter] = useState('Today');
 
   // Misc states
@@ -96,19 +99,19 @@ export function AdminPanelScreen({
     setTimeout(() => setToast(''), 2500);
   };
 
-  // Live metrics
+  // Live metrics strictly from real database records (zero hardcoded dummy offsets)
   const pendingDecisions = matches.filter((m) => m.status === 'under_review');
   const approvedDecisions = matches.filter((m) => m.status === 'verified');
   const rejectedDecisions = matches.filter((m) => m.status === 'rejected');
-  const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending');
+  const pendingWithdrawals = withdrawals.filter((w) => w.status === 'pending' || w.status === 'processing');
 
-  const totalRevenueVal = 126760 + approvedDecisions.length * 0;
+  const totalRevenueVal = approvedDecisions.reduce((sum, m) => sum + Number(m.total || 0), 0);
   const commissionVal = Math.round((totalRevenueVal * commissionPct) / 100);
-  const payoutPlayersVal = totalRevenueVal - commissionVal;
-  const totalChallengesCount = 3847 + matches.length;
-  const completedCount = 2919 + approvedDecisions.length;
-  const pendingDecisionCount = 127 + pendingDecisions.length;
-  const withdrawalCount = 45 + pendingWithdrawals.length;
+  const payoutPlayersVal = Math.max(0, totalRevenueVal - commissionVal);
+  const totalChallengesCount = matches.length;
+  const completedCount = approvedDecisions.length;
+  const pendingDecisionCount = pendingDecisions.length;
+  const withdrawalCount = pendingWithdrawals.length;
 
   const filteredDecisions = useMemo(() => {
     return matches.filter((m) => {
@@ -144,16 +147,33 @@ export function AdminPanelScreen({
 
   const handleConfirmPayment = () => {
     if (!activeWithdrawal) return;
-    onApproveWithdrawal(activeWithdrawal.id, txnInput.trim());
-    showToast(`Payment confirmed for ${activeWithdrawal.id}`);
+    onApproveWithdrawal(activeWithdrawal.id, txnInput.trim(), proofUrlInput);
+    showToast(`Payment approved for ${activeWithdrawal.id}`);
     setTxnInput('');
+    setProofUrlInput('');
   };
 
   const handleMarkPaid = () => {
     if (!activeWithdrawal) return;
-    onMarkWithdrawalPaid(activeWithdrawal.id, txnInput.trim());
-    showToast(`${activeWithdrawal.id} marked as Paid`);
+    onMarkWithdrawalPaid(activeWithdrawal.id, txnInput.trim(), proofUrlInput);
+    showToast(`${activeWithdrawal.id} marked as Completed`);
     setTxnInput('');
+    setProofUrlInput('');
+  };
+
+  const handleUploadProofFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingProof(true);
+    try {
+      const { url } = await uploadToCloudinary(file);
+      setProofUrlInput(url);
+      showToast('Payment proof uploaded to Cloudinary');
+    } catch {
+      showToast('Failed to upload payment proof');
+    } finally {
+      setUploadingProof(false);
+    }
   };
 
   return (
@@ -1007,7 +1027,7 @@ export function AdminPanelScreen({
           )}
 
           {/* ---------------- SECTION: PAYMENTS / WITHDRAWAL REQUESTS (Single-screen upper + scrollable lower) ---------------- */}
-          {section === 'withdrawals' && activeWithdrawal && (
+          {section === 'withdrawals' && (
             <div className="h-[calc(100dvh-136px)] md:h-auto flex flex-col gap-2.5 max-w-2xl mx-auto md:mx-0 overflow-hidden md:overflow-visible">
               <div className="flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
@@ -1018,14 +1038,20 @@ export function AdminPanelScreen({
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] font-bold">
                   <span className="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 md:bg-amber-100 md:text-amber-800 border border-amber-400/40">
-                    {28 + pendingWithdrawals.length} Pending
+                    {pendingWithdrawals.length} Pending
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 md:bg-emerald-100 md:text-emerald-800 border border-emerald-400/40">
-                    ₹1,26,500
+                    ₹{withdrawals.reduce((s, w) => s + Number(w.amount || 0), 0).toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
 
+              {!activeWithdrawal ? (
+                <div className="rounded-2xl p-6 bg-indigo-950/60 md:bg-white border border-indigo-400/30 md:border-slate-200 text-center text-xs text-indigo-200 md:text-slate-500">
+                  No withdrawal requests found yet.
+                </div>
+              ) : (
+                <>
               {/* Upper: Compact Request Details Card */}
               <div className="shrink-0 rounded-2xl p-3 bg-gradient-to-b from-[#1a145c]/95 to-[#120d42]/95 md:bg-none md:bg-white border border-indigo-400/40 md:border-slate-200 text-white md:text-slate-900 shadow-lg space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -1045,9 +1071,9 @@ export function AdminPanelScreen({
                     </p>
                     <span
                       className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-bold capitalize ${
-                        activeWithdrawal.status === 'approved'
+                        activeWithdrawal.status === 'approved' || activeWithdrawal.status === 'completed'
                           ? 'bg-emerald-500 text-white'
-                          : activeWithdrawal.status === 'paid'
+                          : activeWithdrawal.status === 'processing'
                           ? 'bg-sky-500 text-white'
                           : activeWithdrawal.status === 'rejected'
                           ? 'bg-rose-500 text-white'
@@ -1060,57 +1086,70 @@ export function AdminPanelScreen({
                 </div>
 
                 {/* Compact Bank Details */}
-                <div className="p-2.5 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
-                  <span className="text-indigo-200 md:text-slate-500 truncate">
-                    Bank: <strong className="text-white md:text-slate-900">{activeWithdrawal.bankName || 'State Bank of India'}</strong>
-                  </span>
-                  <span className="text-indigo-200 md:text-slate-500 truncate">
-                    IFSC: <strong className="text-white md:text-slate-900">{activeWithdrawal.ifsc || 'SBIN0007421'}</strong>
-                  </span>
-                  <span className="text-indigo-200 md:text-slate-500 truncate">
-                    A/C: <strong className="text-white md:text-slate-900">{activeWithdrawal.accountNo || '4213 78XX 9087'}</strong>
-                  </span>
-                  <span className="text-indigo-200 md:text-slate-500 truncate">
-                    UPI: <strong className="text-amber-300 md:text-violet-700">{activeWithdrawal.upi}</strong>
-                  </span>
+                <div className="p-2.5 rounded-xl bg-indigo-950/70 md:bg-slate-50 border border-indigo-400/25 md:border-slate-200 text-[10px]">
+                  <p className="text-indigo-100 md:text-slate-700 font-semibold truncate">
+                    {activeWithdrawal.bankSummary || `${activeWithdrawal.bankName || ''} ${activeWithdrawal.accountNo || ''}`}
+                  </p>
                 </div>
 
-                {/* Payment Confirmation Controls */}
+                {/* Payment Confirmation Controls + Proof Upload */}
                 <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-900/60 md:bg-slate-50 border border-indigo-400/35 md:border-slate-200">
                   <Paperclip className="w-3.5 h-3.5 text-indigo-300 md:text-slate-400 shrink-0" />
                   <input
                     type="text"
                     value={txnInput}
                     onChange={(e) => setTxnInput(e.target.value)}
-                    placeholder="Upload Transaction ID"
+                    placeholder="Enter Transaction ID / UTR"
                     className="bg-transparent w-full text-[11px] text-white md:text-slate-800 placeholder:text-indigo-200/60 md:placeholder:text-slate-400 focus:outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setTxnInput(`UTR${Math.floor(4364000000 + Math.random() * 999999)}`)}
-                    className="p-1 rounded-lg bg-violet-600 text-white shrink-0"
-                    title="Auto-fill UTR"
+                  <label
+                    className="p-1 rounded-lg bg-violet-600 text-white shrink-0 cursor-pointer"
+                    title="Upload Payment Proof Image"
                   >
                     <Upload className="w-3 h-3" />
-                  </button>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadProofFile}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                {uploadingProof && (
+                  <p className="text-[10px] text-amber-300">Uploading payment proof...</p>
+                )}
+                {proofUrlInput && (
+                  <p className="text-[10px] text-emerald-300">Payment proof attached ✓</p>
+                )}
+
+                <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={handleConfirmPayment}
                     className="py-2 rounded-full bg-gradient-to-r from-violet-600 to-purple-500 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1 shadow-md"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Confirm Payment</span>
+                    <span>Approve</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleMarkPaid}
-                    className="py-2 rounded-full bg-indigo-900/80 md:bg-slate-800 border border-indigo-400/40 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1"
+                    className="py-2 rounded-full bg-emerald-600 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Mark as Paid</span>
+                    <span>Completed</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRejectWithdrawal(activeWithdrawal.id);
+                      showToast(`Rejected ${activeWithdrawal.id}`);
+                    }}
+                    className="py-2 rounded-full bg-rose-600 text-white font-display text-[11px] font-bold flex items-center justify-center gap-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Reject</span>
                   </button>
                 </div>
               </div>
@@ -1171,6 +1210,8 @@ export function AdminPanelScreen({
                   ))}
                 </div>
               </div>
+                </>
+              )}
             </div>
           )}
 

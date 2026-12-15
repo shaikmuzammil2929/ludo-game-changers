@@ -1,31 +1,32 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { MobileShell } from './components/MobileShell';
 import { BottomNav } from './components/LudoDecor';
-import {
-  INITIAL_MATCHES,
-  INITIAL_TRANSACTIONS,
-  INITIAL_USER,
-  PLAYERS,
-} from './data/mockData';
-import {
-  INITIAL_WITHDRAWALS,
-  SEEDED_ADMIN_GAMES,
-} from './lib/adminData';
+import { EMPTY_USER } from './data/mockData';
 import { supabase } from './lib/supabase';
 import {
+  addBankAccountInDb,
   createChallengeInDb,
+  createDepositInDb,
+  createWithdrawalInDb,
+  deleteBankAccountInDb,
+  fetchBankAccountsFromDb,
   fetchChallengesFromDb,
+  fetchProfileByEmail,
   fetchProfilesFromDb,
   fetchTransactionsFromDb,
+  fetchWithdrawalsFromDb,
   insertTransactionInDb,
+  setDefaultBankAccountInDb,
   updateChallengeInDb,
-  updateWalletInDb,
+  updateProfileStatsInDb,
+  updateWithdrawalInDb,
   upsertProfileInDb,
 } from './lib/api';
 
 import { SplashScreen } from './screens/SplashScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { RegisterScreen } from './screens/RegisterScreen';
+import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { FindPlayersScreen } from './screens/FindPlayersScreen';
 import { ChallengeRoomScreen } from './screens/ChallengeRoomScreen';
@@ -36,6 +37,7 @@ import { MatchProgressScreen } from './screens/MatchProgressScreen';
 import { UploadScreenshotScreen } from './screens/UploadScreenshotScreen';
 import { AdminVerificationScreen } from './screens/AdminVerificationScreen';
 import { ResultVerificationScreen } from './screens/ResultVerificationScreen';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { AdminPanelScreen } from './screens/AdminPanelScreen';
 import {
   MyMatchesScreen,
@@ -43,13 +45,16 @@ import {
   WalletScreen,
 } from './screens/WalletAndExtraScreens';
 
-const AUTH_SCREENS = new Set(['splash', 'login', 'register']);
+const AUTH_SCREENS = new Set(['splash', 'login', 'register', 'reset-password']);
 
 function getInitialScreen() {
   if (typeof window === 'undefined') return 'splash';
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
   const params = new URLSearchParams(window.location.search);
+  if (hash.includes('reset-password') || hash.includes('type=recovery')) {
+    return 'reset-password';
+  }
   if (
     path.includes('/admin') ||
     hash.includes('admin') ||
@@ -60,208 +65,330 @@ function getInitialScreen() {
   return 'splash';
 }
 
+function mapDbProfileToUser(p) {
+  return {
+    id: p.player_id,
+    playerId: p.player_id,
+    name: p.name,
+    fullName: p.full_name,
+    email: p.email,
+    walletBalance: Number(p.wallet_balance || 0),
+    totalEarnings: Number(p.total_earnings || 0),
+    totalDeposits: Number(p.total_deposits || 0),
+    totalWithdrawals: Number(p.total_withdrawals || 0),
+    gamesWon: Number(p.games_won || 0),
+    challengesWon: Number(p.challenges_won || 0),
+    totalGames: Number(p.total_games || 0),
+    winRate: Number(p.win_rate || 0),
+    online: Boolean(p.online),
+    statusText: p.status_text || (p.online ? 'Online' : 'Offline'),
+    gender: p.gender || 'male',
+    role: p.role || 'player',
+    lastWinAt: p.last_win_at,
+    avatarBg: p.gender === 'female' ? 'from-pink-500 to-purple-600' : 'from-blue-500 to-indigo-600',
+    initials: (p.name || 'PL').slice(0, 2).toUpperCase(),
+  };
+}
+
 export default function App() {
   const [screen, setScreen] = useState(getInitialScreen);
-  const [user, setUser] = useState(INITIAL_USER);
-  const [players, setPlayers] = useState(
-    PLAYERS.map((p) => ({ ...p, walletBalance: 1850 }))
-  );
-  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
-  const [matches, setMatches] = useState([
-    ...SEEDED_ADMIN_GAMES,
-    ...INITIAL_MATCHES.map((m) => ({ ...m, status: 'verified', creator: 'Muzammil' })),
-  ]);
-  const [withdrawals, setWithdrawals] = useState(INITIAL_WITHDRAWALS);
+  const [user, setUser] = useState(EMPTY_USER);
+  const [players, setPlayers] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [matches, setMatches] = useState([]);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [withdrawals, setWithdrawals] = useState([]);
 
   // Active challenge state
-  const [selectedOpponent, setSelectedOpponent] = useState(PLAYERS[1]);
+  const [selectedOpponent, setSelectedOpponent] = useState(null);
   const [matchType, setMatchType] = useState('Classic Ludo (1 vs 1)');
   const [roomCode, setRoomCode] = useState('');
   const [stake, setStake] = useState(100);
-  const [activeMatchId, setActiveMatchId] = useState('#10245');
+  const [activeMatchId, setActiveMatchId] = useState('');
   const [screenshotUrl, setScreenshotUrl] = useState('');
 
-  const syncFromSupabase = useCallback(async () => {
-    const [dbProfiles, dbChallenges, dbTxns] = await Promise.all([
-      fetchProfilesFromDb(),
-      fetchChallengesFromDb(),
-      fetchTransactionsFromDb(),
-    ]);
+  const syncAllFromSupabase = useCallback(async (activeEmail = null) => {
+    const emailToUse = activeEmail || user.email;
 
-    if (dbProfiles && dbProfiles.length > 0) {
-      const mapped = dbProfiles.map((p) => ({
-        id: p.player_id,
-        name: p.name,
-        online: p.online,
-        statusText: p.status_text || (p.online ? 'Online' : 'Offline'),
-        winRate: p.win_rate,
-        games: p.total_games,
-        gender: p.gender || 'male',
-        avatarBg: p.gender === 'female' ? 'from-pink-500 to-purple-600' : 'from-blue-500 to-indigo-600',
-        initials: p.name.slice(0, 2).toUpperCase(),
-        walletBalance: Number(p.wallet_balance || 0),
-      }));
-      setPlayers(mapped);
-    }
+    const [dbProfiles, dbChallenges, dbTxns, dbWithdrawals, dbBanks] =
+      await Promise.all([
+        fetchProfilesFromDb(),
+        fetchChallengesFromDb(),
+        fetchTransactionsFromDb(),
+        fetchWithdrawalsFromDb(),
+        emailToUse ? fetchBankAccountsFromDb(emailToUse) : Promise.resolve([]),
+      ]);
 
-    if (dbChallenges && dbChallenges.length > 0) {
-      setMatches(
-        dbChallenges.map((c) => ({
-          id: c.match_id,
-          opponent: c.opponent_name,
-          mode: c.match_type,
-          stake: Number(c.stake),
-          total: Number(c.total_amount),
-          result: c.status === 'verified' ? 'Won' : c.status === 'rejected' ? 'Rejected' : 'Pending',
-          status: c.status,
-          screenshotUrl: c.screenshot_url || '',
-          date: new Date(c.created_at).toLocaleDateString(),
-        }))
+    const mappedPlayers = dbProfiles.map(mapDbProfileToUser);
+    setPlayers(mappedPlayers);
+
+    if (emailToUse) {
+      const me = mappedPlayers.find(
+        (p) => p.email.toLowerCase() === emailToUse.toLowerCase()
       );
+      if (me) setUser(me);
     }
 
-    if (dbTxns && dbTxns.length > 0) {
-      setTransactions(
-        dbTxns.map((t) => ({
-          id: t.txn_code,
-          title: t.title,
-          amount: Number(t.amount),
-          type: t.type,
-          date: new Date(t.created_at).toLocaleDateString(),
-          status: t.status,
-        }))
-      );
+    setMatches(
+      dbChallenges.map((c) => ({
+        id: c.match_id,
+        creator: c.creator_name,
+        creatorEmail: c.creator_email,
+        opponent: c.opponent_name,
+        opponentEmail: c.opponent_email,
+        roomCode: c.room_code,
+        mode: c.match_type,
+        stake: Number(c.stake),
+        total: Number(c.total_amount),
+        result:
+          c.status === 'verified'
+            ? 'Won'
+            : c.status === 'rejected'
+            ? 'Rejected'
+            : 'Pending',
+        status: c.status,
+        winner: c.winner,
+        screenshotUrl: c.screenshot_url || '',
+        date: new Date(c.created_at).toLocaleString(),
+      }))
+    );
+
+    setTransactions(
+      dbTxns.map((t) => ({
+        id: t.txn_code,
+        userEmail: t.user_email,
+        title: t.title,
+        category: t.category,
+        amount: Number(t.amount),
+        type: t.type,
+        date: new Date(t.created_at).toLocaleString(),
+        status: t.status,
+      }))
+    );
+
+    setWithdrawals(
+      dbWithdrawals.map((w) => ({
+        id: w.request_id,
+        user: w.user_name,
+        email: w.user_email,
+        bankSummary: w.bank_summary,
+        amount: Number(w.amount),
+        status: w.status,
+        txnId: w.txn_id || '',
+        paymentProofUrl: w.payment_proof_url || '',
+        date: new Date(w.created_at).toLocaleString(),
+      }))
+    );
+
+    if (emailToUse) {
+      setBankAccounts(dbBanks);
     }
-  }, []);
+  }, [user.email]);
 
-  useEffect(() => {
-    const handleHashChange = () => {
-      if (
-        window.location.hash.toLowerCase().includes('admin') ||
-        window.location.pathname.toLowerCase().includes('/admin')
-      ) {
-        setScreen('admin-panel');
-      }
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  const hydrateAuthenticatedUser = useCallback(
+    async (authUser) => {
+      if (!authUser?.email) return;
+      const email = authUser.email.toLowerCase();
+      let profile = await fetchProfileByEmail(email);
 
-  useEffect(() => {
-    syncFromSupabase();
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user?.email) {
-        const email = session.user.email;
-        const fullName = session.user.user_metadata?.full_name || email.split('@')[0];
-        setUser((u) => ({
-          ...u,
+      if (!profile) {
+        const fullName =
+          authUser.user_metadata?.full_name ||
+          email.split('@')[0];
+        const firstName = fullName.split(' ')[0];
+        const playerId = `LGC-${Math.floor(1000 + Math.random() * 8999)}`;
+        profile = await upsertProfileInDb({
+          auth_id: authUser.id,
+          player_id: playerId,
+          name: firstName,
+          full_name: fullName,
           email,
-          fullName,
-          name: fullName.split(' ')[0],
-        }));
+          wallet_balance: 0,
+          role: 'player',
+          online: true,
+        });
+      }
+
+      const mapped = mapDbProfileToUser(profile);
+      setUser(mapped);
+      await syncAllFromSupabase(email);
+    },
+    [syncAllFromSupabase]
+  );
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        hydrateAuthenticatedUser(data.session.user);
+      } else {
+        syncAllFromSupabase();
       }
     });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setScreen('reset-password');
+        return;
+      }
+      if (session?.user) {
+        hydrateAuthenticatedUser(session.user).then(() => {
+          setScreen((prev) =>
+            prev === 'login' || prev === 'register' || prev === 'splash'
+              ? 'home'
+              : prev
+          );
+        });
+      }
+    });
+
     return () => sub?.subscription?.unsubscribe();
-  }, [syncFromSupabase]);
+  }, [hydrateAuthenticatedUser, syncAllFromSupabase]);
 
   const handleSplashComplete = useCallback(() => {
-    setScreen((prev) => (prev === 'splash' ? 'login' : prev));
-  }, []);
-
-  const handleLogin = async (email) => {
-    const prefix = email.split('@')[0];
-    const formatted = prefix.charAt(0).toUpperCase() + prefix.slice(1);
-    const displayName = formatted.toLowerCase().includes('muzammil') ? 'Muzammil' : formatted;
-
-    setUser((u) => ({
-      ...u,
-      email,
-      name: displayName,
-    }));
-
-    await upsertProfileInDb({
-      player_id: user.playerId,
-      name: displayName,
-      full_name: user.fullName,
-      email,
-      wallet_balance: user.walletBalance,
-      win_rate: user.winRate,
-      total_games: user.totalGames,
-      online: true,
-      status_text: 'Online',
-      gender: 'male',
+    setScreen((prev) => {
+      if (prev !== 'splash') return prev;
+      return user.email ? 'home' : 'login';
     });
+  }, [user.email]);
 
+  const handleLoginSuccess = async (authUser) => {
+    await hydrateAuthenticatedUser(authUser);
     setScreen('home');
   };
 
-  const handleRegister = async ({ fullName, email }) => {
-    const firstName = fullName.split(' ')[0] || 'Champion';
-    const newId = `LGC-${Math.floor(2000 + Math.random() * 7999)}`;
-
-    setUser((u) => ({
-      ...u,
-      playerId: newId,
-      fullName,
-      name: firstName,
-      email,
-    }));
-
+  const handleRegisterSuccess = async ({ fullName, email, authUser }) => {
+    const firstName = fullName.split(' ')[0] || 'Player';
+    const playerId = `LGC-${Math.floor(1000 + Math.random() * 8999)}`;
     await upsertProfileInDb({
-      player_id: newId,
+      auth_id: authUser?.id || null,
+      player_id: playerId,
       name: firstName,
       full_name: fullName,
-      email,
-      wallet_balance: user.walletBalance,
-      win_rate: 75,
-      total_games: 0,
+      email: email.toLowerCase(),
+      wallet_balance: 0,
+      role: 'player',
       online: true,
-      status_text: 'Online',
-      gender: 'male',
     });
-
+    await hydrateAuthenticatedUser(authUser || { email });
     setScreen('home');
   };
 
-  const handleCreateChallenge = async () => {
-    const nextId = `#${10245 + matches.length}`;
-    const oppName = selectedOpponent ? selectedOpponent.name : 'Priya Sharma';
-    const newBalance = Math.max(0, user.walletBalance - stake);
-    const txnCode = `TXN-${Math.floor(9100 + Math.random() * 899)}`;
+  const handleAddBankAccount = async ({
+    accountHolder,
+    bankName,
+    accountNumber,
+    ifscCode,
+    accountType,
+  }) => {
+    const last4 = accountNumber.slice(-4);
+    const masked = `XXXX XXXX ${last4}`;
+    const saved = await addBankAccountInDb({
+      user_email: user.email,
+      account_holder: accountHolder,
+      bank_name: bankName,
+      account_number_last4: last4,
+      account_number_masked: masked,
+      ifsc_code: ifscCode,
+      account_type: accountType,
+      is_default: bankAccounts.length === 0,
+    });
+    await syncAllFromSupabase(user.email);
+    return saved;
+  };
 
-    setActiveMatchId(nextId);
-    setScreenshotUrl('');
-    setUser((u) => ({ ...u, walletBalance: newBalance }));
+  const handleSetDefaultBank = async (bankId) => {
+    await setDefaultBankAccountInDb(bankId, user.email);
+    await syncAllFromSupabase(user.email);
+  };
 
-    const newTxn = {
-      id: txnCode,
-      title: `Challenge Entry ${nextId}`,
-      amount: stake,
-      type: 'debit',
-      date: 'Just now',
-      status: 'Completed',
-    };
-    setTransactions((prev) => [newTxn, ...prev]);
+  const handleDeleteBankAccount = async (bankId) => {
+    await deleteBankAccountInDb(bankId);
+    await syncAllFromSupabase(user.email);
+  };
 
-    const newMatch = {
-      id: nextId,
-      opponent: oppName,
-      mode: matchType,
-      stake,
-      total: stake * 2,
-      result: 'Pending',
-      status: 'pending_payment',
-      screenshotUrl: '',
-      date: 'Just now',
-    };
-    setMatches((prev) => [newMatch, ...prev]);
+  const handleDeposit = async (amount, method) => {
+    const depositCode = `DEP-${Math.floor(100000 + Math.random() * 899999)}`;
+    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
+    const newBalance = Number(user.walletBalance || 0) + amount;
+    const newTotalDeposits = Number(user.totalDeposits || 0) + amount;
 
     await Promise.all([
-      updateWalletInDb(user.email, newBalance),
+      createDepositInDb({
+        deposit_code: depositCode,
+        user_email: user.email,
+        amount,
+        payment_method: method,
+        status: 'completed',
+      }),
       insertTransactionInDb({
         txn_code: txnCode,
         user_email: user.email,
-        title: newTxn.title,
+        title: `Wallet Deposit via ${method}`,
+        category: 'deposit',
+        amount,
+        type: 'credit',
+        status: 'Completed',
+      }),
+      updateProfileStatsInDb(user.email, {
+        wallet_balance: newBalance,
+        total_deposits: newTotalDeposits,
+      }),
+    ]);
+
+    await syncAllFromSupabase(user.email);
+  };
+
+  const handleWithdraw = async (amount, bankAccount) => {
+    const requestId = `#WD${Math.floor(10000 + Math.random() * 89999)}`;
+    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
+    const newBalance = Math.max(0, Number(user.walletBalance || 0) - amount);
+    const bankSummary = `${bankAccount.bank_name} • ${bankAccount.account_number_masked} (${bankAccount.ifsc_code})`;
+
+    await Promise.all([
+      createWithdrawalInDb({
+        request_id: requestId,
+        user_email: user.email,
+        user_name: user.fullName || user.name,
+        bank_account_id: bankAccount.id,
+        bank_summary: bankSummary,
+        amount,
+        status: 'pending',
+      }),
+      insertTransactionInDb({
+        txn_code: txnCode,
+        user_email: user.email,
+        title: `Withdrawal Request ${requestId}`,
+        category: 'withdrawal',
+        amount,
+        type: 'debit',
+        status: 'Pending',
+      }),
+      updateProfileStatsInDb(user.email, {
+        wallet_balance: newBalance,
+      }),
+    ]);
+
+    await syncAllFromSupabase(user.email);
+  };
+
+  const handleCreateChallenge = async () => {
+    const nextId = `#LGC${Math.floor(10000 + Math.random() * 89999)}`;
+    const oppName = selectedOpponent ? selectedOpponent.name : 'Open Opponent';
+    const oppEmail = selectedOpponent?.email || null;
+    const newBalance = Math.max(0, user.walletBalance - stake);
+    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
+    const code = roomCode || `LGC-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    setActiveMatchId(nextId);
+    setScreenshotUrl('');
+
+    await Promise.all([
+      updateProfileStatsInDb(user.email, { wallet_balance: newBalance }),
+      insertTransactionInDb({
+        txn_code: txnCode,
+        user_email: user.email,
+        title: `Challenge Entry ${nextId}`,
+        category: 'game',
         amount: stake,
         type: 'debit',
         status: 'Completed',
@@ -271,220 +398,164 @@ export default function App() {
         creator_name: user.name,
         creator_email: user.email,
         opponent_name: oppName,
+        opponent_email: oppEmail,
         match_type: matchType,
-        room_code: roomCode || `LGC-${Math.floor(100000 + Math.random() * 900000)}`,
+        room_code: code,
         stake,
         total_amount: stake * 2,
         status: 'pending_payment',
       }),
     ]);
 
+    await syncAllFromSupabase(user.email);
     setScreen('challenge-request');
   };
 
   const handleOpponentPaid = useCallback(async () => {
-    setMatches((prev) =>
-      prev.map((m) => (m.id === activeMatchId ? { ...m, status: 'confirmed' } : m))
-    );
-    await updateChallengeInDb(activeMatchId, { status: 'confirmed' });
+    if (activeMatchId) {
+      await updateChallengeInDb(activeMatchId, { status: 'confirmed' });
+    }
     setScreen('game-confirmation');
   }, [activeMatchId]);
 
   const handleScreenshotUploaded = async (url) => {
     setScreenshotUrl(url);
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === activeMatchId ? { ...m, status: 'under_review', screenshotUrl: url } : m
-      )
-    );
-    await updateChallengeInDb(activeMatchId, {
-      status: 'under_review',
-      screenshot_url: url,
-    });
+    if (activeMatchId) {
+      await updateChallengeInDb(activeMatchId, {
+        status: 'under_review',
+        screenshot_url: url,
+      });
+    }
+    await syncAllFromSupabase(user.email);
     setScreen('upload-screenshot');
   };
 
-  const handleResultVerified = useCallback(() => {
-    setScreen('result-verification');
-  }, []);
+  const creditMatchWinner = async (matchId) => {
+    const target = matches.find((m) => m.id === matchId);
+    if (!target || target.status === 'verified') return;
 
-  const creditMatchPayout = async (matchId, payoutAmount, oppName) => {
-    const newBalance = user.walletBalance + payoutAmount;
-    const txnCode = `TXN-${Math.floor(9100 + Math.random() * 899)}`;
+    const winnerEmail = target.creatorEmail || user.email;
+    const winnerName = target.creator || user.name;
+    const winnerProfile = await fetchProfileByEmail(winnerEmail);
+    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
 
-    setUser((u) => ({
-      ...u,
-      walletBalance: newBalance,
-      totalGames: u.totalGames + 1,
-    }));
+    if (winnerProfile) {
+      const nextGamesWon = Number(winnerProfile.games_won || 0) + 1;
+      const nextTotalGames = Number(winnerProfile.total_games || 0) + 1;
+      const nextWinRate = Math.round((nextGamesWon / nextTotalGames) * 100);
 
-    const creditTxn = {
-      id: txnCode,
-      title: `Match ${matchId} Won (vs ${oppName})`,
-      amount: payoutAmount,
-      type: 'credit',
-      date: 'Just now',
-      status: 'Completed',
-    };
-    setTransactions((prev) => [creditTxn, ...prev]);
-
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === matchId ? { ...m, result: 'Won', status: 'verified' } : m
-      )
-    );
+      await updateProfileStatsInDb(winnerEmail, {
+        wallet_balance: Number(winnerProfile.wallet_balance || 0) + target.total,
+        total_earnings: Number(winnerProfile.total_earnings || 0) + target.total,
+        games_won: nextGamesWon,
+        challenges_won: Number(winnerProfile.challenges_won || 0) + 1,
+        total_games: nextTotalGames,
+        win_rate: nextWinRate,
+        last_win_at: new Date().toISOString(),
+      });
+    }
 
     await Promise.all([
-      updateWalletInDb(user.email, newBalance),
-      updateChallengeInDb(matchId, { status: 'verified', winner: user.name }),
+      updateChallengeInDb(matchId, {
+        status: 'verified',
+        winner: winnerName,
+        winner_email: winnerEmail,
+        completed_at: new Date().toISOString(),
+      }),
       insertTransactionInDb({
         txn_code: txnCode,
-        user_email: user.email,
-        title: creditTxn.title,
-        amount: payoutAmount,
+        user_email: winnerEmail,
+        title: `Match ${matchId} Won (vs ${target.opponent})`,
+        category: 'earning',
+        amount: target.total,
         type: 'credit',
         status: 'Completed',
       }),
     ]);
-  };
 
-  const handleClaimAndReturnHome = async () => {
-    const payout = stake * 2;
-    const oppName = selectedOpponent ? selectedOpponent.name : 'Priya Sharma';
-    await creditMatchPayout(activeMatchId, payout, oppName);
-    setScreen('home');
-  };
-
-  const handleAdminApproveMatch = async (matchId) => {
-    const target = matches.find((m) => m.id === matchId);
-    if (!target) return;
-    await creditMatchPayout(matchId, target.total, target.opponent);
+    await syncAllFromSupabase(user.email);
   };
 
   const handleAdminRejectMatch = async (matchId) => {
-    setMatches((prev) =>
-      prev.map((m) =>
-        m.id === matchId ? { ...m, result: 'Rejected', status: 'rejected' } : m
-      )
-    );
     await updateChallengeInDb(matchId, { status: 'rejected' });
+    await syncAllFromSupabase(user.email);
   };
 
-  const handleAddMoney = async (val) => {
-    const newBalance = user.walletBalance + val;
-    const txnCode = `TXN-${Math.floor(9100 + Math.random() * 899)}`;
-    setUser((u) => ({ ...u, walletBalance: newBalance }));
-    const txn = {
-      id: txnCode,
-      title: 'Wallet Top-up via UPI',
-      amount: val,
-      type: 'credit',
-      date: 'Just now',
-      status: 'Completed',
-    };
-    setTransactions((prev) => [txn, ...prev]);
-    setWithdrawals((prev) => [
-      {
-        id: `WDR${Math.floor(87422 + Math.random() * 900)}`,
-        user: user.name,
-        email: user.email,
-        amount: val,
-        date: 'Just now',
-        status: 'pending',
-        upi: `${user.name.toLowerCase()}@upi`,
-        color: 'bg-indigo-600',
-      },
-      ...prev,
-    ]);
-    await Promise.all([
-      updateWalletInDb(user.email, newBalance),
-      insertTransactionInDb({
-        txn_code: txnCode,
-        user_email: user.email,
-        title: txn.title,
-        amount: val,
-        type: 'credit',
-        status: 'Completed',
-      }),
-    ]);
+  const handleApproveWithdrawal = async (requestId, txnId = '', proofUrl = '') => {
+    await updateWithdrawalInDb(requestId, {
+      status: 'approved',
+      txn_id: txnId || null,
+      payment_proof_url: proofUrl || null,
+    });
+    await syncAllFromSupabase(user.email);
   };
 
-  const handleWithdraw = async (val) => {
-    const newBalance = Math.max(0, user.walletBalance - val);
-    const txnCode = `TXN-${Math.floor(9100 + Math.random() * 899)}`;
-    setUser((u) => ({ ...u, walletBalance: newBalance }));
-    const txn = {
-      id: txnCode,
-      title: 'UPI Withdrawal',
-      amount: val,
-      type: 'debit',
-      date: 'Just now',
-      status: 'Completed',
-    };
-    setTransactions((prev) => [txn, ...prev]);
-    setWithdrawals((prev) => [
-      {
-        id: `WDR${Math.floor(87422 + Math.random() * 900)}`,
-        user: user.name,
-        email: user.email,
-        amount: val,
-        date: 'Just now',
-        status: 'pending',
-        upi: `${user.name.toLowerCase()}@upi`,
-        color: 'bg-indigo-600',
-      },
-      ...prev,
-    ]);
-    await Promise.all([
-      updateWalletInDb(user.email, newBalance),
-      insertTransactionInDb({
-        txn_code: txnCode,
-        user_email: user.email,
-        title: txn.title,
-        amount: val,
-        type: 'debit',
-        status: 'Completed',
-      }),
-    ]);
-  };
-
-  const handleApproveWithdrawal = (wdrId, txnId = '') => {
-    setWithdrawals((prev) =>
-      prev.map((w) =>
-        w.id === wdrId ? { ...w, status: 'approved', txnId: txnId || w.txnId } : w
-      )
-    );
-  };
-
-  const handleMarkWithdrawalPaid = (wdrId, txnId = '') => {
-    setWithdrawals((prev) =>
-      prev.map((w) =>
-        w.id === wdrId ? { ...w, status: 'paid', txnId: txnId || w.txnId } : w
-      )
-    );
-  };
-
-  const handleRejectWithdrawal = (wdrId) => {
-    const target = withdrawals.find((w) => w.id === wdrId);
-    setWithdrawals((prev) =>
-      prev.map((w) => (w.id === wdrId ? { ...w, status: 'rejected' } : w))
-    );
-    if (target && target.email === user.email) {
-      setUser((u) => ({ ...u, walletBalance: u.walletBalance + target.amount }));
+  const handleMarkWithdrawalPaid = async (requestId, txnId = '', proofUrl = '') => {
+    const target = withdrawals.find((w) => w.id === requestId);
+    await updateWithdrawalInDb(requestId, {
+      status: 'completed',
+      txn_id: txnId || null,
+      payment_proof_url: proofUrl || null,
+      processed_at: new Date().toISOString(),
+    });
+    if (target?.email) {
+      const prof = await fetchProfileByEmail(target.email);
+      if (prof) {
+        await updateProfileStatsInDb(target.email, {
+          total_withdrawals: Number(prof.total_withdrawals || 0) + Number(target.amount || 0),
+        });
+      }
     }
+    await syncAllFromSupabase(user.email);
   };
 
-  const handleAdjustPlayerWallet = (playerId, delta) => {
-    setPlayers((prev) =>
-      prev.map((p) =>
-        p.id === playerId
-          ? { ...p, walletBalance: Math.max(0, Number(p.walletBalance || 0) + delta) }
-          : p
-      )
-    );
+  const handleRejectWithdrawal = async (requestId) => {
+    const target = withdrawals.find((w) => w.id === requestId);
+    await updateWithdrawalInDb(requestId, { status: 'rejected' });
+    if (target?.email) {
+      const prof = await fetchProfileByEmail(target.email);
+      if (prof) {
+        await updateProfileStatsInDb(target.email, {
+          wallet_balance: Number(prof.wallet_balance || 0) + Number(target.amount || 0),
+        });
+      }
+    }
+    await syncAllFromSupabase(user.email);
+  };
+
+  const handleAdjustPlayerWallet = async (playerId, delta) => {
+    const target = players.find((p) => p.id === playerId);
+    if (!target?.email) return;
+    const nextBal = Math.max(0, Number(target.walletBalance || 0) + delta);
+    await updateProfileStatsInDb(target.email, { wallet_balance: nextBal });
+    await syncAllFromSupabase(user.email);
   };
 
   if (screen === 'admin-panel') {
+    if (user.email && user.role !== 'admin') {
+      return (
+        <MobileShell>
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <h2 className="font-display text-2xl font-bold text-amber-400">
+              Admin Access Required
+            </h2>
+            <p className="text-xs text-indigo-100 max-w-xs">
+              Your account ({user.email}) does not have administrator privileges.
+            </p>
+            <button
+              onClick={() => {
+                window.history.replaceState(null, '', '/');
+                setScreen('home');
+              }}
+              className="gold-btn rounded-full px-6 py-2.5 font-display text-sm font-bold"
+            >
+              Return to Home
+            </button>
+          </div>
+        </MobileShell>
+      );
+    }
+
     return (
       <AdminPanelScreen
         players={players}
@@ -493,9 +564,9 @@ export default function App() {
         withdrawals={withdrawals}
         onBackToApp={() => {
           window.history.replaceState(null, '', '/');
-          setScreen('home');
+          setScreen(user.email ? 'home' : 'login');
         }}
-        onApproveMatch={handleAdminApproveMatch}
+        onApproveMatch={creditMatchWinner}
         onRejectMatch={handleAdminRejectMatch}
         onApproveWithdrawal={handleApproveWithdrawal}
         onMarkWithdrawalPaid={handleMarkWithdrawalPaid}
@@ -507,12 +578,10 @@ export default function App() {
 
   const showBottomNav = !AUTH_SCREENS.has(screen);
   const activeNavTab =
-    screen === 'add-money' || screen === 'withdraw' || screen === 'transactions'
+    screen === 'add-money' || screen === 'withdraw' || screen === 'transactions' || screen === 'wallet'
       ? 'wallet'
       : screen === 'challenge-room' || screen === 'find-players'
       ? 'find-players'
-      : screen === 'admin-panel'
-      ? 'profile'
       : screen;
 
   const fixedFooter = showBottomNav ? (
@@ -520,7 +589,7 @@ export default function App() {
       activeTab={activeNavTab}
       onNavigate={(target) => setScreen(target)}
       onQuickCreate={() => {
-        setSelectedOpponent(players[1] || PLAYERS[1]);
+        setSelectedOpponent(players[0] || null);
         setScreen('create-challenge');
       }}
     />
@@ -532,16 +601,20 @@ export default function App() {
 
       {screen === 'login' && (
         <LoginScreen
-          onLogin={handleLogin}
+          onLoginSuccess={handleLoginSuccess}
           onGoRegister={() => setScreen('register')}
         />
       )}
 
       {screen === 'register' && (
         <RegisterScreen
-          onRegister={handleRegister}
+          onRegisterSuccess={handleRegisterSuccess}
           onGoLogin={() => setScreen('login')}
         />
+      )}
+
+      {screen === 'reset-password' && (
+        <ResetPasswordScreen onDone={() => setScreen('login')} />
       )}
 
       {screen === 'home' && (
@@ -552,9 +625,18 @@ export default function App() {
         />
       )}
 
+      {screen === 'leaderboard' && (
+        <LeaderboardScreen
+          players={players}
+          currentUser={user}
+          transactions={transactions}
+          onBack={() => setScreen('home')}
+        />
+      )}
+
       {screen === 'find-players' && (
         <FindPlayersScreen
-          players={players}
+          players={players.filter((p) => p.email !== user.email)}
           onBack={() => setScreen('home')}
           onChallengePlayer={(player) => {
             setSelectedOpponent(player);
@@ -634,7 +716,7 @@ export default function App() {
           matchType={matchType}
           stake={stake}
           onBack={() => setScreen('upload-screenshot')}
-          onVerified={handleResultVerified}
+          onVerified={() => setScreen('result-verification')}
         />
       )}
 
@@ -643,7 +725,10 @@ export default function App() {
           matchId={activeMatchId}
           stake={stake}
           onBack={() => setScreen('admin-verification')}
-          onBackHome={handleClaimAndReturnHome}
+          onBackHome={async () => {
+            await creditMatchWinner(activeMatchId);
+            setScreen('home');
+          }}
         />
       )}
 
@@ -656,20 +741,33 @@ export default function App() {
           initialMode={
             screen === 'add-money'
               ? 'add'
-              : screen === 'withdraw'
-              ? 'withdraw'
-              : 'overview'
+              : screen === 'transactions'
+              ? 'overview'
+              : 'withdraw'
           }
-          transactions={transactions}
+          transactions={transactions.filter(
+            (t) => !t.userEmail || t.userEmail.toLowerCase() === user.email.toLowerCase()
+          )}
+          bankAccounts={bankAccounts}
+          withdrawals={withdrawals.filter(
+            (w) => w.email?.toLowerCase() === user.email.toLowerCase()
+          )}
           onBack={() => setScreen('home')}
-          onAddMoney={handleAddMoney}
+          onAddBankAccount={handleAddBankAccount}
+          onSetDefaultBank={handleSetDefaultBank}
+          onDeleteBankAccount={handleDeleteBankAccount}
+          onDeposit={handleDeposit}
           onWithdraw={handleWithdraw}
         />
       )}
 
       {screen === 'my-matches' && (
         <MyMatchesScreen
-          matches={matches}
+          matches={matches.filter(
+            (m) =>
+              m.creatorEmail?.toLowerCase() === user.email.toLowerCase() ||
+              m.opponentEmail?.toLowerCase() === user.email.toLowerCase()
+          )}
           onBack={() => setScreen('home')}
           onStartChallenge={() => setScreen('create-challenge')}
         />
@@ -679,13 +777,14 @@ export default function App() {
         <ProfileScreen
           user={user}
           onBack={() => setScreen('home')}
+          onOpenAdmin={() => setScreen('admin-panel')}
           onLogout={async () => {
             await supabase.auth.signOut().catch(() => {});
+            setUser(EMPTY_USER);
             setScreen('login');
           }}
         />
       )}
-
     </MobileShell>
   );
 }

@@ -12,6 +12,7 @@ import {
   Link2,
   UploadCloud,
   ArrowRight,
+  Award,
 } from 'lucide-react';
 import {
   CrownSvg,
@@ -54,7 +55,7 @@ export function HomeScreen({ user, onNavigate, onSelectOpponent }) {
     { id: 'find-players', label: 'Find Players', icon: Users, iconColor: 'text-white' },
     { id: 'create-challenge', label: 'Create Battle', icon: Gamepad2, iconColor: 'text-white' },
     { id: 'my-matches', label: 'My Matches', icon: Trophy, iconColor: 'text-amber-400' },
-    { id: 'add-money', label: 'Add Money', icon: Wallet, iconColor: 'text-amber-400' },
+    { id: 'leaderboard', label: 'Leaderboard', icon: Award, iconColor: 'text-amber-400' },
     { id: 'withdraw', label: 'Withdraw', icon: Landmark, iconColor: 'text-white' },
     { id: 'transactions', label: 'Transactions', icon: History, iconColor: 'text-white' },
   ];
