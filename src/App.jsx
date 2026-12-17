@@ -140,8 +140,8 @@ export default function App() {
         id: c.match_id,
         creator: c.creator_name,
         creatorEmail: c.creator_email,
-        opponent: c.opponent_name,
-        opponentEmail: c.opponent_email,
+        opponent: c.opponent_name || null,
+        opponentEmail: c.opponent_email || null,
         roomCode: c.room_code,
         mode: c.match_type,
         stake: Number(c.stake),
@@ -471,7 +471,7 @@ export default function App() {
     ]);
 
     await syncAllFromSupabase(user.email);
-    setScreen('challenge-created');
+    setScreen('challenge-request');
   };
 
   const handleAcceptChallenge = async (challenge) => {

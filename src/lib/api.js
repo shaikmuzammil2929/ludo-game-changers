@@ -53,32 +53,58 @@ export async function fetchChallengesFromDb() {
 }
 
 export async function createChallengeInDb(challenge) {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('challenges')
     .insert(challenge)
     .select()
     .single();
-  if (error) throw error;
 
-  await supabase
-    .from('challenge_participants')
-    .upsert(
-      {
-        challenge_id: data.id,
-        match_id: data.match_id,
-        user_email: data.creator_email,
-        user_name: data.creator_name,
-        participant_role: 'creator',
-        payment_status: data.creator_payment_status || 'paid',
-      },
-      { onConflict: 'match_id,user_email' }
-    );
+  if (error) {
+    // Fallback if new columns or nullable opponent_name haven't been migrated in Supabase yet
+    const fallbackPayload = {
+      match_id: challenge.match_id,
+      creator_name: challenge.creator_name,
+      creator_email: challenge.creator_email,
+      opponent_name: challenge.opponent_name ?? '',
+      opponent_email: challenge.opponent_email ?? null,
+      match_type: challenge.match_type,
+      room_code: challenge.room_code,
+      stake: challenge.stake,
+      total_amount: challenge.total_amount,
+      status: challenge.status,
+    };
+    const retry = await supabase
+      .from('challenges')
+      .insert(fallbackPayload)
+      .select()
+      .single();
+    if (retry.error) throw retry.error;
+    data = retry.data;
+  }
+
+  try {
+    await supabase
+      .from('challenge_participants')
+      .upsert(
+        {
+          challenge_id: data.id,
+          match_id: data.match_id,
+          user_email: data.creator_email,
+          user_name: data.creator_name,
+          participant_role: 'creator',
+          payment_status: 'paid',
+        },
+        { onConflict: 'match_id,user_email' }
+      );
+  } catch {
+    // Non-blocking if challenge_participants table is not yet created
+  }
 
   return data;
 }
 
 export async function acceptChallengeAtomically({ matchId, opponentEmail, opponentName }) {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('challenges')
     .update({
       opponent_name: opponentName,
@@ -93,24 +119,44 @@ export async function acceptChallengeAtomically({ matchId, opponentEmail, oppone
     .select()
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    const retry = await supabase
+      .from('challenges')
+      .update({
+        opponent_name: opponentName,
+        opponent_email: opponentEmail,
+        status: 'ready_to_play',
+      })
+      .eq('match_id', matchId)
+      .eq('status', 'waiting_opponent')
+      .is('opponent_email', null)
+      .select()
+      .maybeSingle();
+    if (retry.error) throw retry.error;
+    data = retry.data;
+  }
+
   if (!data) {
     throw new Error('This challenge was already accepted or is no longer available.');
   }
 
-  await supabase
-    .from('challenge_participants')
-    .upsert(
-      {
-        challenge_id: data.id,
-        match_id: data.match_id,
-        user_email: opponentEmail,
-        user_name: opponentName,
-        participant_role: 'opponent',
-        payment_status: 'paid',
-      },
-      { onConflict: 'match_id,user_email' }
-    );
+  try {
+    await supabase
+      .from('challenge_participants')
+      .upsert(
+        {
+          challenge_id: data.id,
+          match_id: data.match_id,
+          user_email: opponentEmail,
+          user_name: opponentName,
+          participant_role: 'opponent',
+          payment_status: 'paid',
+        },
+        { onConflict: 'match_id,user_email' }
+      );
+  } catch {
+    // Non-blocking
+  }
 
   return data;
 }
