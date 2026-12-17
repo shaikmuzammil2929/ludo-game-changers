@@ -8,10 +8,11 @@ dist
 dist-ssr
 *.local
 
-# Environment
+# Environment & Secrets
 .env
 .env.*
 !.env.example
+rzp-key*.csv
 
 # Editor & OS
 .vscode/*

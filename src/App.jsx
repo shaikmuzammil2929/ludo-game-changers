@@ -6,7 +6,6 @@ import { supabase } from './lib/supabase';
 import {
   addBankAccountInDb,
   createChallengeInDb,
-  createDepositInDb,
   createWithdrawalInDb,
   deleteBankAccountInDb,
   fetchBankAccountsFromDb,
@@ -311,35 +310,73 @@ export default function App() {
   };
 
   const handleDeposit = async (amount, method) => {
-    const depositCode = `DEP-${Math.floor(100000 + Math.random() * 899999)}`;
-    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
-    const newBalance = Number(user.walletBalance || 0) + amount;
-    const newTotalDeposits = Number(user.totalDeposits || 0) + amount;
-
-    await Promise.all([
-      createDepositInDb({
-        deposit_code: depositCode,
-        user_email: user.email,
+    const orderRes = await fetch('/api/razorpay-create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         amount,
-        payment_method: method,
-        status: 'completed',
+        email: user.email,
+        paymentMethod: method,
       }),
-      insertTransactionInDb({
-        txn_code: txnCode,
-        user_email: user.email,
-        title: `Wallet Deposit via ${method}`,
-        category: 'deposit',
-        amount,
-        type: 'credit',
-        status: 'Completed',
-      }),
-      updateProfileStatsInDb(user.email, {
-        wallet_balance: newBalance,
-        total_deposits: newTotalDeposits,
-      }),
-    ]);
+    });
+    const orderData = await orderRes.json();
+    if (!orderRes.ok || !orderData?.orderId) {
+      throw new Error(orderData?.error || 'Could not create Razorpay order.');
+    }
 
-    await syncAllFromSupabase(user.email);
+    if (typeof window === 'undefined' || !window.Razorpay) {
+      throw new Error('Razorpay Checkout SDK failed to load. Refresh and try again.');
+    }
+
+    await new Promise((resolve, reject) => {
+      const rzp = new window.Razorpay({
+        key: orderData.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'Ludo Game Changers',
+        description: `Wallet Deposit (${orderData.depositCode})`,
+        order_id: orderData.orderId,
+        prefill: {
+          name: user.fullName || user.name || '',
+          email: user.email || '',
+        },
+        theme: { color: '#7c3aed' },
+        handler: async (response) => {
+          try {
+            const verifyRes = await fetch('/api/razorpay-verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                email: user.email,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData?.ok) {
+              reject(new Error(verifyData?.error || 'Payment verification failed.'));
+              return;
+            }
+            await syncAllFromSupabase(user.email);
+            resolve(verifyData);
+          } catch (err) {
+            reject(err);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            reject(new Error('Payment cancelled.'));
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        reject(new Error(resp?.error?.description || 'Razorpay payment failed.'));
+      });
+
+      rzp.open();
+    });
   };
 
   const handleWithdraw = async (amount, bankAccount) => {
