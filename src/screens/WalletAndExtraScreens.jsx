@@ -685,7 +685,17 @@ export function WalletScreen({
   );
 }
 
-export function MyMatchesScreen({ matches, currentUserEmail, onBack, onStartChallenge, onOpenMatch }) {
+export function MyMatchesScreen({
+  matches,
+  currentUserEmail,
+  onBack,
+  onStartChallenge,
+  onOpenMatch,
+  onAcceptIndividual,
+  onRejectIndividual,
+}) {
+  const [category, setCategory] = useState('all');
+
   const getStatusLabel = (status) => {
     switch (status) {
       case 'waiting_opponent':
@@ -711,56 +721,121 @@ export function MyMatchesScreen({ matches, currentUserEmail, onBack, onStartChal
     }
   };
 
+  const filteredMatches = matches.filter((m) => {
+    const isIndividual = m.challengeType === 'individual';
+    const isCreator = m.creatorEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
+    const isTarget = m.targetOpponentEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
+    if (category === 'public') return !isIndividual;
+    if (category === 'individual') return isIndividual;
+    if (category === 'sent') return isIndividual && isCreator;
+    if (category === 'received') return isIndividual && isTarget;
+    return true;
+  });
+
   return (
     <div className="flex-1 flex flex-col px-4 pb-4 space-y-3 animate-screen-enter">
       <ScreenHeader title="My" accentWord="Matches" onBack={onBack} />
 
-      {matches.length === 0 ? (
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {[
+          { id: 'all', label: 'All' },
+          { id: 'public', label: 'Public' },
+          { id: 'individual', label: 'Individual' },
+          { id: 'sent', label: 'Sent' },
+          { id: 'received', label: 'Received' },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setCategory(t.id)}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${
+              category === t.id ? 'gold-btn' : 'glass-card text-white/90'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {filteredMatches.length === 0 ? (
         <div className="glass-card rounded-2xl p-6 text-center text-xs text-indigo-200">
-          You haven&apos;t created or accepted any matches yet. Create a challenge to begin!
+          No matches found in this category yet.
         </div>
       ) : (
         <div className="space-y-2.5">
-          {matches.map((m) => {
+          {filteredMatches.map((m) => {
             const badge = getStatusLabel(m.status);
+            const isIndividual = m.challengeType === 'individual';
             const isCreator =
               m.creatorEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
-            const vsLabel = isCreator
-              ? m.opponent
-                ? `vs ${m.opponent}`
-                : 'Waiting for Opponent'
-              : `vs ${m.creator}`;
+            const isReceivedPending =
+              isIndividual &&
+              !isCreator &&
+              m.status === 'waiting_opponent' &&
+              m.targetOpponentEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
+            const opponentLabel = m.opponent || m.targetOpponentName || 'Waiting for Opponent';
 
             return (
-              <button
+              <div
                 key={m.id}
-                type="button"
-                onClick={() => onOpenMatch && onOpenMatch(m)}
-                className="w-full glass-card rounded-2xl p-3.5 flex items-center justify-between text-left hover:border-amber-400/65 transition"
+                className="glass-card rounded-2xl p-3.5 space-y-2.5 hover:border-amber-400/65 transition"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
-                    <Trophy className="w-5 h-5 text-amber-400" />
+                <button
+                  type="button"
+                  onClick={() => onOpenMatch && onOpenMatch(m)}
+                  className="w-full flex items-center justify-between text-left gap-2"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5 text-amber-400" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-display text-sm font-bold text-white truncate">
+                          {m.id}
+                        </p>
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-900/90 border border-indigo-400/40 text-[9px] font-bold text-amber-300 uppercase">
+                          {isIndividual ? 'Individual' : 'Public'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-indigo-100 truncate">
+                        {m.creator} vs {opponentLabel}
+                      </p>
+                      <p className="text-[10px] text-indigo-200/80 truncate">
+                        {m.mode} • {m.date}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-white truncate">
-                      {m.id} • {vsLabel}
-                    </p>
-                    <p className="text-[11px] text-indigo-200 truncate">
-                      {m.mode} • {m.date}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="text-right shrink-0 pl-2">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${badge.cls}`}>
-                    {badge.text}
-                  </span>
-                  <p className="font-display text-xs font-bold text-amber-400 mt-1">
-                    Pool ₹{m.total}
-                  </p>
-                </div>
-              </button>
+                  <div className="text-right shrink-0">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${badge.cls}`}>
+                      {badge.text}
+                    </span>
+                    <p className="font-display text-xs font-bold text-amber-400 mt-1">
+                      ₹{m.stake} • Pool ₹{m.total}
+                    </p>
+                  </div>
+                </button>
+
+                {isReceivedPending && onAcceptIndividual && onRejectIndividual && (
+                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-indigo-400/20">
+                    <button
+                      type="button"
+                      onClick={() => onAcceptIndividual(m)}
+                      className="py-1.5 rounded-full bg-emerald-500 text-slate-950 font-display text-xs font-extrabold"
+                    >
+                      Accept &amp; Pay ₹{m.stake}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRejectIndividual(m)}
+                      className="py-1.5 rounded-full bg-rose-600 text-white font-display text-xs font-bold"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

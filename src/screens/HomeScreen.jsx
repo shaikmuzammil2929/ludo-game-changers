@@ -45,7 +45,7 @@ const BANNERS = [
   },
 ];
 
-export function HomeScreen({ user, onNavigate, onSelectOpponent }) {
+export function HomeScreen({ user, notifications = [], onNavigate, onSelectOpponent }) {
   const [bannerIdx, setBannerIdx] = useState(0);
   const [showNotifs, setShowNotifs] = useState(false);
 
@@ -88,9 +88,11 @@ export function HomeScreen({ user, onNavigate, onSelectOpponent }) {
             className="w-10 h-10 rounded-full bg-indigo-900/70 border border-indigo-400/50 flex items-center justify-center text-white hover:border-amber-400 transition relative"
           >
             <Bell className="w-5 h-5 fill-white/90" />
-            <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-red-500 border border-white text-[10px] font-bold flex items-center justify-center">
-              3
-            </span>
+            {notifications.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-4.5 h-4.5 rounded-full bg-red-500 border border-white text-[10px] font-bold flex items-center justify-center">
+                {notifications.length}
+              </span>
+            )}
           </button>
 
           {showNotifs && (
@@ -101,15 +103,25 @@ export function HomeScreen({ user, onNavigate, onSelectOpponent }) {
                   Close
                 </button>
               </div>
-              <div className="p-2 rounded-xl bg-indigo-950/75 border border-indigo-400/25">
-                Priya Sharma is online and ready for a ₹100 challenge!
-              </div>
-              <div className="p-2 rounded-xl bg-indigo-950/75 border border-indigo-400/25">
-                Match #10244 verified! ₹200 credited to wallet.
-              </div>
-              <div className="p-2 rounded-xl bg-indigo-950/75 border border-indigo-400/25">
-                Daily leaderboard rewards reset in 4 hours.
-              </div>
+              {notifications.length === 0 ? (
+                <div className="p-2 rounded-xl bg-indigo-950/75 border border-indigo-400/25 text-indigo-200">
+                  No new challenge notifications right now.
+                </div>
+              ) : (
+                notifications.map((n, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setShowNotifs(false);
+                      onNavigate(n.target || 'find-players');
+                    }}
+                    className="w-full text-left p-2 rounded-xl bg-indigo-950/75 border border-indigo-400/25 hover:border-amber-400/60 transition"
+                  >
+                    {n.text}
+                  </button>
+                ))
+              )}
             </div>
           )}
         </div>

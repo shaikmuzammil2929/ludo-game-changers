@@ -18,6 +18,7 @@ export function CreateChallengeScreen({
   matchType,
   stake,
   roomCode,
+  targetOpponent,
   walletBalance,
   onChangeMatchType,
   onChangeStake,
@@ -66,6 +67,15 @@ export function CreateChallengeScreen({
     <div className="flex-1 flex flex-col justify-between animate-screen-enter">
       <div className="px-4 pb-3 space-y-3">
         <ScreenHeader title="Create" accentWord="Challenge" onBack={onBack} />
+
+        {targetOpponent && (
+          <div className="glass-card-gold rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+            <span className="text-indigo-100">Target Opponent</span>
+            <span className="font-display font-bold text-amber-300">
+              {targetOpponent.name} ({targetOpponent.id})
+            </span>
+          </div>
+        )}
 
         {/* Game Mode */}
         <div className="glass-card rounded-2xl p-3.5 space-y-2">

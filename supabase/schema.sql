@@ -54,8 +54,11 @@ create index if not exists idx_bank_accounts_email on public.bank_accounts (user
 create table if not exists public.challenges (
   id uuid primary key default gen_random_uuid(),
   match_id text unique not null,
+  challenge_type text not null default 'public' check (challenge_type in ('public', 'individual')),
   creator_name text not null,
   creator_email text not null,
+  target_opponent_name text,
+  target_opponent_email text,
   opponent_name text,
   opponent_email text,
   match_type text not null default 'Classic Ludo (1 vs 1)',
@@ -71,20 +74,27 @@ create table if not exists public.challenges (
   remarks text,
   created_at timestamptz not null default now(),
   accepted_at timestamptz,
+  rejected_at timestamptz,
+  expires_at timestamptz,
   completed_at timestamptz
 );
 
 alter table public.challenges alter column opponent_name drop not null;
+alter table public.challenges add column if not exists challenge_type text not null default 'public';
+alter table public.challenges add column if not exists target_opponent_name text;
+alter table public.challenges add column if not exists target_opponent_email text;
 alter table public.challenges add column if not exists opponent_email text;
 alter table public.challenges add column if not exists creator_payment_status text not null default 'paid';
 alter table public.challenges add column if not exists opponent_payment_status text not null default 'pending';
 alter table public.challenges add column if not exists accepted_at timestamptz;
+alter table public.challenges add column if not exists rejected_at timestamptz;
+alter table public.challenges add column if not exists expires_at timestamptz;
 alter table public.challenges add column if not exists winner_email text;
 alter table public.challenges add column if not exists remarks text;
 alter table public.challenges add column if not exists completed_at timestamptz;
 alter table public.challenges drop constraint if exists challenges_status_check;
 
-create index if not exists idx_challenges_status on public.challenges (status, created_at desc);
+create index if not exists idx_challenges_status on public.challenges (challenge_type, status, created_at desc);
 
 -- 3b. Challenge Participants
 create table if not exists public.challenge_participants (

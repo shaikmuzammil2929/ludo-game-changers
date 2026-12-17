@@ -30,13 +30,14 @@ export function AvailableChallengesScreen({
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState('');
 
-  // Only valid, waiting challenges created by OTHER users
+  // Only valid, waiting PUBLIC challenges created by OTHER users
   const joinable = useMemo(() => {
     return challenges.filter((c) => {
+      const isPublic = c.challengeType !== 'individual' && !c.targetOpponentEmail;
       const isWaiting = c.status === 'waiting_opponent' && !c.opponentEmail && !c.opponent;
       const isOtherUser =
         c.creatorEmail?.toLowerCase() !== currentUser.email?.toLowerCase();
-      if (!isWaiting || !isOtherUser) return false;
+      if (!isPublic || !isWaiting || !isOtherUser) return false;
       if (modeFilter !== 'All' && c.mode !== modeFilter) return false;
       if (amountFilter !== 'All' && Number(c.stake) !== Number(amountFilter)) return false;
       return true;

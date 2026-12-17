@@ -16,6 +16,7 @@ import {
   fetchTransactionsFromDb,
   fetchWithdrawalsFromDb,
   insertTransactionInDb,
+  rejectIndividualChallenge,
   setDefaultBankAccountInDb,
   updateChallengeInDb,
   updateProfileStatsInDb,
@@ -138,8 +139,11 @@ export default function App() {
     setMatches(
       dbChallenges.map((c) => ({
         id: c.match_id,
+        challengeType: c.challenge_type || (c.target_opponent_email ? 'individual' : 'public'),
         creator: c.creator_name,
         creatorEmail: c.creator_email,
+        targetOpponentName: c.target_opponent_name || null,
+        targetOpponentEmail: c.target_opponent_email || null,
         opponent: c.opponent_name || null,
         opponentEmail: c.opponent_email || null,
         roomCode: c.room_code,
@@ -434,6 +438,20 @@ export default function App() {
   };
 
   const handleCreateChallenge = async (enteredRoomCode) => {
+    const isIndividual = Boolean(selectedOpponent?.email);
+    if (isIndividual) {
+      const duplicate = matches.find(
+        (m) =>
+          m.challengeType === 'individual' &&
+          m.creatorEmail?.toLowerCase() === user.email.toLowerCase() &&
+          m.targetOpponentEmail?.toLowerCase() === selectedOpponent.email.toLowerCase() &&
+          m.status === 'waiting_opponent'
+      );
+      if (duplicate) {
+        throw new Error(`You already have a pending challenge with ${selectedOpponent.name}.`);
+      }
+    }
+
     const nextId = `#LC${Math.floor(1000 + Math.random() * 8999)}`;
     const newBalance = Math.max(0, user.walletBalance - stake);
     const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
@@ -448,7 +466,9 @@ export default function App() {
       insertTransactionInDb({
         txn_code: txnCode,
         user_email: user.email,
-        title: `Challenge Entry ${nextId}`,
+        title: isIndividual
+          ? `Individual Challenge ${nextId} (to ${selectedOpponent.name})`
+          : `Challenge Entry ${nextId}`,
         category: 'game',
         amount: stake,
         type: 'debit',
@@ -456,8 +476,11 @@ export default function App() {
       }),
       createChallengeInDb({
         match_id: nextId,
+        challenge_type: isIndividual ? 'individual' : 'public',
         creator_name: user.name,
         creator_email: user.email,
+        target_opponent_name: isIndividual ? selectedOpponent.name : null,
+        target_opponent_email: isIndividual ? selectedOpponent.email : null,
         opponent_name: null,
         opponent_email: null,
         match_type: matchType,
@@ -471,14 +494,19 @@ export default function App() {
     ]);
 
     await syncAllFromSupabase(user.email);
-    setScreen('challenge-request');
+    setScreen(isIndividual ? 'find-players' : 'challenge-request');
   };
 
-  const handleAcceptChallenge = async (challenge) => {
+  const handleAcceptChallenge = async (challenge, isIndividual = false) => {
+    if (Number(user.walletBalance || 0) < Number(challenge.stake)) {
+      throw new Error(`Insufficient balance. Please deposit ₹${challenge.stake} first.`);
+    }
+
     const reserved = await acceptChallengeAtomically({
       matchId: challenge.id,
       opponentEmail: user.email,
       opponentName: user.name,
+      isIndividual,
     });
 
     const newBalance = Math.max(0, Number(user.walletBalance || 0) - Number(challenge.stake));
@@ -502,8 +530,28 @@ export default function App() {
     setStake(Number(reserved.stake));
     setMatchType(reserved.match_type);
     setRoomCode(reserved.room_code);
-    setSelectedOpponent({ name: reserved.creator_name, initials: reserved.creator_name.slice(0, 2).toUpperCase() });
+    setSelectedOpponent({
+      name: reserved.creator_name,
+      initials: reserved.creator_name.slice(0, 2).toUpperCase(),
+    });
     setScreen('game-confirmation');
+  };
+
+  const handleRejectIndividual = async (challenge) => {
+    await rejectIndividualChallenge({
+      matchId: challenge.id,
+      opponentEmail: user.email,
+    });
+    // Refund creator's entry stake on rejection
+    if (challenge.creatorEmail) {
+      const creatorProf = await fetchProfileByEmail(challenge.creatorEmail);
+      if (creatorProf) {
+        await updateProfileStatsInDb(challenge.creatorEmail, {
+          wallet_balance: Number(creatorProf.wallet_balance || 0) + Number(challenge.stake || 0),
+        });
+      }
+    }
+    await syncAllFromSupabase(user.email);
   };
 
   const handleOpponentPaid = useCallback(async () => {
@@ -684,7 +732,8 @@ export default function App() {
       activeTab={activeNavTab}
       onNavigate={(target) => setScreen(target)}
       onQuickCreate={() => {
-        setSelectedOpponent(players[0] || null);
+        setSelectedOpponent(null);
+        setRoomCode('');
         setScreen('create-challenge');
       }}
     />
@@ -715,6 +764,17 @@ export default function App() {
       {screen === 'home' && (
         <HomeScreen
           user={user}
+          notifications={matches
+            .filter(
+              (m) =>
+                m.challengeType === 'individual' &&
+                m.status === 'waiting_opponent' &&
+                m.targetOpponentEmail?.toLowerCase() === user.email?.toLowerCase()
+            )
+            .map((m) => ({
+              text: `${m.creator} sent you a ₹${m.stake} Ludo challenge (${m.id})!`,
+              target: 'find-players',
+            }))}
           onNavigate={(target) => setScreen(target)}
           onSelectOpponent={setSelectedOpponent}
         />
@@ -768,10 +828,26 @@ export default function App() {
       {screen === 'find-players' && (
         <FindPlayersScreen
           players={players.filter((p) => p.email !== user.email)}
+          challenges={matches}
+          currentUserEmail={user.email}
           onBack={() => setScreen('home')}
           onChallengePlayer={(player) => {
             setSelectedOpponent(player);
-            setScreen('challenge-room');
+            setRoomCode('');
+            setScreen('create-challenge');
+          }}
+          onAcceptIndividual={(c) => handleAcceptChallenge(c, true)}
+          onRejectIndividual={handleRejectIndividual}
+          onOpenMatch={(m) => {
+            setActiveMatchId(m.id);
+            setStake(m.stake);
+            setMatchType(m.mode);
+            setRoomCode(m.roomCode || '');
+            setSelectedOpponent({
+              name: m.opponent || m.targetOpponentName || m.creator,
+              initials: (m.opponent || m.targetOpponentName || m.creator).slice(0, 2).toUpperCase(),
+            });
+            setScreen('game-confirmation');
           }}
         />
       )}
@@ -794,11 +870,12 @@ export default function App() {
           matchType={matchType}
           stake={stake}
           roomCode={roomCode}
+          targetOpponent={selectedOpponent}
           walletBalance={user.walletBalance}
           onChangeMatchType={setMatchType}
           onChangeStake={setStake}
           onChangeRoomCode={setRoomCode}
-          onBack={() => setScreen('home')}
+          onBack={() => setScreen(selectedOpponent ? 'find-players' : 'home')}
           onCreate={handleCreateChallenge}
         />
       )}
@@ -900,14 +977,18 @@ export default function App() {
           matches={matches.filter(
             (m) =>
               m.creatorEmail?.toLowerCase() === user.email.toLowerCase() ||
-              m.opponentEmail?.toLowerCase() === user.email.toLowerCase()
+              m.opponentEmail?.toLowerCase() === user.email.toLowerCase() ||
+              m.targetOpponentEmail?.toLowerCase() === user.email.toLowerCase()
           )}
           currentUserEmail={user.email}
           onBack={() => setScreen('home')}
           onStartChallenge={() => {
+            setSelectedOpponent(null);
             setRoomCode('');
             setScreen('create-challenge');
           }}
+          onAcceptIndividual={(c) => handleAcceptChallenge(c, true)}
+          onRejectIndividual={handleRejectIndividual}
           onOpenMatch={(m) => {
             setActiveMatchId(m.id);
             setStake(m.stake);

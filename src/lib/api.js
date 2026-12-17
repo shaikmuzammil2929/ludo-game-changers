@@ -103,8 +103,13 @@ export async function createChallengeInDb(challenge) {
   return data;
 }
 
-export async function acceptChallengeAtomically({ matchId, opponentEmail, opponentName }) {
-  let { data, error } = await supabase
+export async function acceptChallengeAtomically({
+  matchId,
+  opponentEmail,
+  opponentName,
+  isIndividual = false,
+}) {
+  let query = supabase
     .from('challenges')
     .update({
       opponent_name: opponentName,
@@ -114,13 +119,18 @@ export async function acceptChallengeAtomically({ matchId, opponentEmail, oppone
       accepted_at: new Date().toISOString(),
     })
     .eq('match_id', matchId)
-    .eq('status', 'waiting_opponent')
-    .is('opponent_email', null)
-    .select()
-    .maybeSingle();
+    .eq('status', 'waiting_opponent');
+
+  if (isIndividual) {
+    query = query.eq('target_opponent_email', opponentEmail);
+  } else {
+    query = query.is('opponent_email', null);
+  }
+
+  let { data, error } = await query.select().maybeSingle();
 
   if (error) {
-    const retry = await supabase
+    let retryQuery = supabase
       .from('challenges')
       .update({
         opponent_name: opponentName,
@@ -128,16 +138,25 @@ export async function acceptChallengeAtomically({ matchId, opponentEmail, oppone
         status: 'ready_to_play',
       })
       .eq('match_id', matchId)
-      .eq('status', 'waiting_opponent')
-      .is('opponent_email', null)
-      .select()
-      .maybeSingle();
+      .eq('status', 'waiting_opponent');
+
+    if (isIndividual) {
+      retryQuery = retryQuery.eq('target_opponent_email', opponentEmail);
+    } else {
+      retryQuery = retryQuery.is('opponent_email', null);
+    }
+
+    const retry = await retryQuery.select().maybeSingle();
     if (retry.error) throw retry.error;
     data = retry.data;
   }
 
   if (!data) {
-    throw new Error('This challenge was already accepted or is no longer available.');
+    throw new Error(
+      isIndividual
+        ? 'This individual challenge is not assigned to you or is no longer pending.'
+        : 'This challenge was already accepted or is no longer available.'
+    );
   }
 
   try {
@@ -156,6 +175,39 @@ export async function acceptChallengeAtomically({ matchId, opponentEmail, oppone
       );
   } catch {
     // Non-blocking
+  }
+
+  return data;
+}
+
+export async function rejectIndividualChallenge({ matchId, opponentEmail }) {
+  let { data, error } = await supabase
+    .from('challenges')
+    .update({
+      status: 'rejected',
+      rejected_at: new Date().toISOString(),
+    })
+    .eq('match_id', matchId)
+    .eq('status', 'waiting_opponent')
+    .eq('target_opponent_email', opponentEmail)
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    const retry = await supabase
+      .from('challenges')
+      .update({ status: 'rejected' })
+      .eq('match_id', matchId)
+      .eq('status', 'waiting_opponent')
+      .eq('target_opponent_email', opponentEmail)
+      .select()
+      .maybeSingle();
+    if (retry.error) throw retry.error;
+    data = retry.data;
+  }
+
+  if (!data) {
+    throw new Error('Unable to reject challenge or unauthorized.');
   }
 
   return data;
