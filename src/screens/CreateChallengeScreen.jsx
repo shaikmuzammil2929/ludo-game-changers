@@ -1,19 +1,66 @@
-import React from 'react';
-import { Gamepad2, ChevronDown, Coins, Users, ClipboardList, Check, Swords } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Gamepad2,
+  ChevronDown,
+  Coins,
+  Users,
+  ClipboardList,
+  Check,
+  Swords,
+  QrCode,
+  Copy,
+  Loader2,
+} from 'lucide-react';
 import { BottomBoardDecor, ScreenHeader } from '../components/LudoDecor';
 import { CHALLENGE_AMOUNTS, GAME_MODES } from '../data/mockData';
 
 export function CreateChallengeScreen({
   matchType,
   stake,
+  roomCode,
   walletBalance,
   onChangeMatchType,
   onChangeStake,
+  onChangeRoomCode,
   onBack,
   onCreate,
 }) {
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
   const totalAmount = stake * 2;
   const insufficient = stake > walletBalance;
+
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) onChangeRoomCode(text.trim());
+    } catch {
+      // Clipboard read not permitted; user can type/paste manually
+    }
+  };
+
+  const handleSubmit = async () => {
+    setError('');
+    if (insufficient) {
+      setError(`Insufficient wallet balance (₹${Number(walletBalance || 0).toFixed(2)}).`);
+      return;
+    }
+    const cleanCode = (roomCode || '').trim();
+    if (cleanCode.length < 4) {
+      setError('Please enter a valid Ludo Room Code (at least 4 characters).');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onCreate(cleanCode);
+    } catch (err) {
+      setError(err?.message || 'Failed to create challenge. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col justify-between animate-screen-enter">
@@ -95,6 +142,34 @@ export function CreateChallengeScreen({
           </p>
         </div>
 
+        {/* Enter Room Code (image copy 34.png / 37.png) */}
+        <div className="glass-card rounded-2xl p-3.5 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-white">
+            <QrCode className="w-4.5 h-4.5 text-amber-400" />
+            <span>Enter Room Code</span>
+          </div>
+          <p className="text-[11px] text-indigo-200/85">
+            Paste the Ludo room code of your match.
+          </p>
+          <div className="royal-input rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+            <input
+              type="text"
+              value={roomCode}
+              onChange={(e) => onChangeRoomCode(e.target.value)}
+              placeholder="Enter Room Code"
+              className="bg-transparent w-full text-sm text-white placeholder:text-indigo-200/60 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handlePaste}
+              title="Paste Room Code"
+              className="text-indigo-200 hover:text-amber-300 transition shrink-0"
+            >
+              <Copy className="w-4.5 h-4.5" />
+            </button>
+          </div>
+        </div>
+
         {/* Challenge Rules */}
         <div className="glass-card rounded-2xl p-3.5 space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-white">
@@ -116,20 +191,24 @@ export function CreateChallengeScreen({
           </ul>
         </div>
 
-        {insufficient && (
-          <p className="text-xs text-rose-400 text-center font-semibold">
-            Insufficient wallet balance (₹{walletBalance.toFixed(2)}). Please choose a lower amount or add money.
+        {(insufficient || error) && (
+          <p className="text-xs text-rose-300 text-center font-semibold">
+            {error || `Insufficient wallet balance (₹${Number(walletBalance || 0).toFixed(2)}). Please deposit first.`}
           </p>
         )}
 
         <button
           type="button"
-          disabled={insufficient}
-          onClick={onCreate}
+          disabled={insufficient || submitting}
+          onClick={handleSubmit}
           className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <Swords className="w-5 h-5 stroke-[2.5]" />
-          <span>Create Challenge</span>
+          {submitting ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : (
+            <Swords className="w-5 h-5 stroke-[2.5]" />
+          )}
+          <span>{submitting ? 'Creating Challenge...' : 'Create Challenge'}</span>
         </button>
       </div>
 

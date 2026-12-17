@@ -274,7 +274,7 @@ export function WalletScreen({
             tab === 'transactions' ? 'gold-btn' : 'glass-card text-white/90'
           }`}
         >
-          Transaction History
+          Withdrawal Transactions
         </button>
       </div>
 
@@ -685,49 +685,84 @@ export function WalletScreen({
   );
 }
 
-export function MyMatchesScreen({ matches, onBack, onStartChallenge }) {
+export function MyMatchesScreen({ matches, currentUserEmail, onBack, onStartChallenge, onOpenMatch }) {
+  const getStatusLabel = (status) => {
+    switch (status) {
+      case 'waiting_opponent':
+        return { text: 'Waiting for Opponent', cls: 'bg-amber-400 text-slate-950' };
+      case 'pending_payment':
+        return { text: 'Waiting for Payment', cls: 'bg-amber-400 text-slate-950' };
+      case 'opponent_accepted':
+      case 'ready_to_play':
+      case 'confirmed':
+        return { text: 'Ready to Play', cls: 'bg-sky-400 text-slate-950' };
+      case 'in_progress':
+        return { text: 'In Progress', cls: 'bg-violet-500 text-white' };
+      case 'under_review':
+        return { text: 'Under Review', cls: 'bg-amber-400 text-slate-950' };
+      case 'verified':
+        return { text: 'Completed', cls: 'bg-emerald-500 text-slate-950' };
+      case 'cancelled':
+        return { text: 'Cancelled', cls: 'bg-slate-500 text-white' };
+      case 'rejected':
+        return { text: 'Rejected', cls: 'bg-rose-500 text-white' };
+      default:
+        return { text: status || 'Pending', cls: 'bg-amber-400 text-slate-950' };
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col px-4 pb-4 space-y-3 animate-screen-enter">
       <ScreenHeader title="My" accentWord="Matches" onBack={onBack} />
 
       {matches.length === 0 ? (
         <div className="glass-card rounded-2xl p-6 text-center text-xs text-indigo-200">
-          You haven&apos;t played any matches yet. Create a challenge to begin!
+          You haven&apos;t created or accepted any matches yet. Create a challenge to begin!
         </div>
       ) : (
         <div className="space-y-2.5">
-          {matches.map((m) => (
-            <div key={m.id} className="glass-card rounded-2xl p-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center">
-                  <Trophy className="w-5 h-5 text-amber-400" />
-                </div>
-                <div>
-                  <p className="font-display text-sm font-bold text-white">
-                    {m.id} vs {m.opponent}
-                  </p>
-                  <p className="text-[11px] text-indigo-200">{m.mode} • {m.date}</p>
-                </div>
-              </div>
+          {matches.map((m) => {
+            const badge = getStatusLabel(m.status);
+            const isCreator =
+              m.creatorEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
+            const vsLabel = isCreator
+              ? m.opponent
+                ? `vs ${m.opponent}`
+                : 'Waiting for Opponent'
+              : `vs ${m.creator}`;
 
-              <div className="text-right">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
-                    m.result === 'Won'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : m.result === 'Pending'
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'bg-rose-500/80 text-white'
-                  }`}
-                >
-                  {m.result}
-                </span>
-                <p className="font-display text-xs font-bold text-amber-400 mt-1">
-                  Pool ₹{m.total}
-                </p>
-              </div>
-            </div>
-          ))}
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onOpenMatch && onOpenMatch(m)}
+                className="w-full glass-card rounded-2xl p-3.5 flex items-center justify-between text-left hover:border-amber-400/65 transition"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                    <Trophy className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-white truncate">
+                      {m.id} • {vsLabel}
+                    </p>
+                    <p className="text-[11px] text-indigo-200 truncate">
+                      {m.mode} • {m.date}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0 pl-2">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${badge.cls}`}>
+                    {badge.text}
+                  </span>
+                  <p className="font-display text-xs font-bold text-amber-400 mt-1">
+                    Pool ₹{m.total}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -736,7 +771,7 @@ export function MyMatchesScreen({ matches, onBack, onStartChallenge }) {
         onClick={onStartChallenge}
         className="gold-btn btn-shimmer w-full rounded-full py-3.5 font-display text-base font-bold mt-2"
       >
-        + New Challenge
+        + Create New Challenge
       </button>
     </div>
   );

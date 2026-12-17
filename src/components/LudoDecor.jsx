@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Home, Users, Plus, Wallet, User } from 'lucide-react';
+import { ArrowLeft, Home, Users, Plus, Wallet, Layers } from 'lucide-react';
 
 export function CrownSvg({ className = 'w-10 h-10' }) {
   return (
@@ -351,7 +351,7 @@ export function BottomNav({ activeTab, onNavigate, onQuickCreate }) {
     { id: 'find-players', label: 'Players', icon: Users },
     { id: 'create-fab', label: '', icon: Plus, isFab: true },
     { id: 'wallet', label: 'Wallet', icon: Wallet },
-    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'available-challenges', label: 'Available\nChallenges', icon: Layers },
   ];
 
   return (
@@ -388,7 +388,9 @@ export function BottomNav({ activeTab, onNavigate, onQuickCreate }) {
                   isActive ? 'drop-shadow-[0_0_10px_rgba(251,191,36,0.85)]' : ''
                 }`}
               />
-              <span className="text-[11px] font-semibold">{item.label}</span>
+              <span className="text-[10px] font-semibold leading-tight text-center whitespace-pre-line">
+                {item.label}
+              </span>
             </button>
           );
         })}

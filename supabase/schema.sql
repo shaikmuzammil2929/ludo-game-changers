@@ -56,27 +56,52 @@ create table if not exists public.challenges (
   match_id text unique not null,
   creator_name text not null,
   creator_email text not null,
-  opponent_name text not null,
+  opponent_name text,
   opponent_email text,
   match_type text not null default 'Classic Ludo (1 vs 1)',
-  room_code text,
+  room_code text not null,
   stake numeric(12,2) not null check (stake > 0),
   total_amount numeric(12,2) not null,
-  status text not null default 'pending_payment' check (status in ('pending_payment', 'confirmed', 'under_review', 'verified', 'rejected')),
+  creator_payment_status text not null default 'paid',
+  opponent_payment_status text not null default 'pending',
+  status text not null default 'waiting_opponent',
   winner text,
   winner_email text,
   screenshot_url text,
   remarks text,
   created_at timestamptz not null default now(),
+  accepted_at timestamptz,
   completed_at timestamptz
 );
 
+alter table public.challenges alter column opponent_name drop not null;
 alter table public.challenges add column if not exists opponent_email text;
+alter table public.challenges add column if not exists creator_payment_status text not null default 'paid';
+alter table public.challenges add column if not exists opponent_payment_status text not null default 'pending';
+alter table public.challenges add column if not exists accepted_at timestamptz;
 alter table public.challenges add column if not exists winner_email text;
 alter table public.challenges add column if not exists remarks text;
 alter table public.challenges add column if not exists completed_at timestamptz;
+alter table public.challenges drop constraint if exists challenges_status_check;
 
 create index if not exists idx_challenges_status on public.challenges (status, created_at desc);
+
+-- 3b. Challenge Participants
+create table if not exists public.challenge_participants (
+  id uuid primary key default gen_random_uuid(),
+  challenge_id uuid references public.challenges(id) on delete cascade,
+  match_id text not null,
+  user_email text not null,
+  user_name text not null,
+  participant_role text not null check (participant_role in ('creator', 'opponent')),
+  payment_status text not null default 'paid',
+  joined_at timestamptz not null default now(),
+  unique (match_id, user_email)
+);
+
+alter table public.challenge_participants enable row level security;
+drop policy if exists "participants_all" on public.challenge_participants;
+create policy "participants_all" on public.challenge_participants for all using (true) with check (true);
 
 -- 4. Deposits
 create table if not exists public.deposits (

@@ -4,6 +4,7 @@ import { BottomNav } from './components/LudoDecor';
 import { EMPTY_USER } from './data/mockData';
 import { supabase } from './lib/supabase';
 import {
+  acceptChallengeAtomically,
   addBankAccountInDb,
   createChallengeInDb,
   createWithdrawalInDb,
@@ -37,6 +38,8 @@ import { UploadScreenshotScreen } from './screens/UploadScreenshotScreen';
 import { AdminVerificationScreen } from './screens/AdminVerificationScreen';
 import { ResultVerificationScreen } from './screens/ResultVerificationScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
+import { AvailableChallengesScreen } from './screens/AvailableChallengesScreen';
+import { ChallengeCreatedScreen } from './screens/ChallengeCreatedScreen';
 import { AdminPanelScreen } from './screens/AdminPanelScreen';
 import {
   MyMatchesScreen,
@@ -247,6 +250,24 @@ export default function App() {
     return () => sub?.subscription?.unsubscribe();
   }, [hydrateAuthenticatedUser, syncAllFromSupabase]);
 
+  // Real-time Supabase sync for challenges so Available Challenges & My Matches update live
+  useEffect(() => {
+    const channel = supabase
+      .channel('challenges-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'challenges' },
+        () => {
+          syncAllFromSupabase();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [syncAllFromSupabase]);
+
   const handleSplashComplete = useCallback(() => {
     setScreen((prev) => {
       if (prev !== 'splash') return prev;
@@ -412,16 +433,15 @@ export default function App() {
     await syncAllFromSupabase(user.email);
   };
 
-  const handleCreateChallenge = async () => {
-    const nextId = `#LGC${Math.floor(10000 + Math.random() * 89999)}`;
-    const oppName = selectedOpponent ? selectedOpponent.name : 'Open Opponent';
-    const oppEmail = selectedOpponent?.email || null;
+  const handleCreateChallenge = async (enteredRoomCode) => {
+    const nextId = `#LC${Math.floor(1000 + Math.random() * 8999)}`;
     const newBalance = Math.max(0, user.walletBalance - stake);
     const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
-    const code = roomCode || `LGC-${Math.floor(100000 + Math.random() * 900000)}`;
+    const cleanRoom = (enteredRoomCode || roomCode || '').trim();
 
     setActiveMatchId(nextId);
     setScreenshotUrl('');
+    setRoomCode('');
 
     await Promise.all([
       updateProfileStatsInDb(user.email, { wallet_balance: newBalance }),
@@ -438,18 +458,52 @@ export default function App() {
         match_id: nextId,
         creator_name: user.name,
         creator_email: user.email,
-        opponent_name: oppName,
-        opponent_email: oppEmail,
+        opponent_name: null,
+        opponent_email: null,
         match_type: matchType,
-        room_code: code,
+        room_code: cleanRoom,
         stake,
         total_amount: stake * 2,
-        status: 'pending_payment',
+        creator_payment_status: 'paid',
+        opponent_payment_status: 'pending',
+        status: 'waiting_opponent',
       }),
     ]);
 
     await syncAllFromSupabase(user.email);
-    setScreen('challenge-request');
+    setScreen('challenge-created');
+  };
+
+  const handleAcceptChallenge = async (challenge) => {
+    const reserved = await acceptChallengeAtomically({
+      matchId: challenge.id,
+      opponentEmail: user.email,
+      opponentName: user.name,
+    });
+
+    const newBalance = Math.max(0, Number(user.walletBalance || 0) - Number(challenge.stake));
+    const txnCode = `TXN-${Math.floor(100000 + Math.random() * 899999)}`;
+
+    await Promise.all([
+      updateProfileStatsInDb(user.email, { wallet_balance: newBalance }),
+      insertTransactionInDb({
+        txn_code: txnCode,
+        user_email: user.email,
+        title: `Accepted Challenge ${challenge.id}`,
+        category: 'game',
+        amount: challenge.stake,
+        type: 'debit',
+        status: 'Completed',
+      }),
+    ]);
+
+    await syncAllFromSupabase(user.email);
+    setActiveMatchId(reserved.match_id);
+    setStake(Number(reserved.stake));
+    setMatchType(reserved.match_type);
+    setRoomCode(reserved.room_code);
+    setSelectedOpponent({ name: reserved.creator_name, initials: reserved.creator_name.slice(0, 2).toUpperCase() });
+    setScreen('game-confirmation');
   };
 
   const handleOpponentPaid = useCallback(async () => {
@@ -675,6 +729,42 @@ export default function App() {
         />
       )}
 
+      {screen === 'available-challenges' && (
+        <AvailableChallengesScreen
+          challenges={matches}
+          currentUser={user}
+          onRefresh={() => syncAllFromSupabase(user.email)}
+          onBack={() => setScreen('home')}
+          onAcceptChallenge={handleAcceptChallenge}
+          onGoCreate={() => setScreen('create-challenge')}
+        />
+      )}
+
+      {screen === 'challenge-created' && (
+        <ChallengeCreatedScreen
+          challenges={matches}
+          currentUserEmail={user.email}
+          onBack={() => setScreen('home')}
+          onCreateNew={() => {
+            setRoomCode('');
+            setScreen('create-challenge');
+          }}
+          onOpenChallenge={(c) => {
+            setActiveMatchId(c.id);
+            setStake(c.stake);
+            setMatchType(c.mode);
+            setRoomCode(c.roomCode || '');
+            if (c.opponent) {
+              setSelectedOpponent({ name: c.opponent, initials: c.opponent.slice(0, 2).toUpperCase() });
+              setScreen('game-confirmation');
+            } else {
+              setSelectedOpponent(null);
+              setScreen('challenge-request');
+            }
+          }}
+        />
+      )}
+
       {screen === 'find-players' && (
         <FindPlayersScreen
           players={players.filter((p) => p.email !== user.email)}
@@ -703,9 +793,11 @@ export default function App() {
         <CreateChallengeScreen
           matchType={matchType}
           stake={stake}
+          roomCode={roomCode}
           walletBalance={user.walletBalance}
           onChangeMatchType={setMatchType}
           onChangeStake={setStake}
+          onChangeRoomCode={setRoomCode}
           onBack={() => setScreen('home')}
           onCreate={handleCreateChallenge}
         />
@@ -714,10 +806,11 @@ export default function App() {
       {screen === 'challenge-request' && (
         <ChallengeRequestScreen
           user={user}
-          opponent={selectedOpponent}
+          challenge={matches.find((m) => m.id === activeMatchId)}
           stake={stake}
-          onBack={() => setScreen('create-challenge')}
-          onOpponentPaid={handleOpponentPaid}
+          onBack={() => setScreen('challenge-created')}
+          onViewCreatedChallenges={() => setScreen('challenge-created')}
+          onProceedToPlay={() => setScreen('game-confirmation')}
         />
       )}
 
@@ -809,8 +902,34 @@ export default function App() {
               m.creatorEmail?.toLowerCase() === user.email.toLowerCase() ||
               m.opponentEmail?.toLowerCase() === user.email.toLowerCase()
           )}
+          currentUserEmail={user.email}
           onBack={() => setScreen('home')}
-          onStartChallenge={() => setScreen('create-challenge')}
+          onStartChallenge={() => {
+            setRoomCode('');
+            setScreen('create-challenge');
+          }}
+          onOpenMatch={(m) => {
+            setActiveMatchId(m.id);
+            setStake(m.stake);
+            setMatchType(m.mode);
+            setRoomCode(m.roomCode || '');
+            const isCreator = m.creatorEmail?.toLowerCase() === user.email.toLowerCase();
+            const otherName = isCreator ? m.opponent : m.creator;
+            setSelectedOpponent(
+              otherName
+                ? { name: otherName, initials: otherName.slice(0, 2).toUpperCase() }
+                : null
+            );
+            if (m.status === 'waiting_opponent' || m.status === 'pending_payment') {
+              setScreen('challenge-request');
+            } else if (m.status === 'under_review') {
+              setScreen('admin-verification');
+            } else if (m.status === 'verified') {
+              setScreen('result-verification');
+            } else {
+              setScreen('game-confirmation');
+            }
+          }}
         />
       )}
 

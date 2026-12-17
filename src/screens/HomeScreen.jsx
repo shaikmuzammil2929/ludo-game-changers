@@ -8,7 +8,7 @@ import {
   Trophy,
   Wallet,
   Landmark,
-  History,
+  Layers,
   Link2,
   UploadCloud,
   ArrowRight,
@@ -57,7 +57,7 @@ export function HomeScreen({ user, onNavigate, onSelectOpponent }) {
     { id: 'my-matches', label: 'My Matches', icon: Trophy, iconColor: 'text-amber-400' },
     { id: 'leaderboard', label: 'Leaderboard', icon: Award, iconColor: 'text-amber-400' },
     { id: 'withdraw', label: 'Withdraw', icon: Landmark, iconColor: 'text-white' },
-    { id: 'transactions', label: 'Transactions', icon: History, iconColor: 'text-white' },
+    { id: 'available-challenges', label: 'Available Challenges', icon: Layers, iconColor: 'text-amber-400' },
   ];
 
   return (
