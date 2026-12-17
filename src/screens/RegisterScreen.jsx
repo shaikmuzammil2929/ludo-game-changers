@@ -173,7 +173,11 @@ export function RegisterScreen({ onRegisterSuccess, onGoLogin }) {
               />
             </div>
 
-            {error && <p className="text-xs text-rose-300 text-center font-medium">{error}</p>}
+            {error && (
+              <p className="text-xs text-rose-300 bg-rose-950/60 border border-rose-400/40 rounded-xl px-3 py-2 text-center font-medium">
+                {error}
+              </p>
+            )}
             {infoMsg && <p className="text-xs text-emerald-300 text-center font-medium">{infoMsg}</p>}
 
             <button
@@ -254,7 +258,11 @@ export function RegisterScreen({ onRegisterSuccess, onGoLogin }) {
               </button>
             </div>
 
-            {error && <p className="text-xs text-rose-300 text-center font-medium">{error}</p>}
+            {error && (
+              <p className="text-xs text-rose-300 bg-rose-950/60 border border-rose-400/40 rounded-xl px-3 py-2 text-center font-medium">
+                {error}
+              </p>
+            )}
 
             <button
               type="button"

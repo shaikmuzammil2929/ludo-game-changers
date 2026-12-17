@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import {
   createTransporter,
+  getSmtpUser,
   getSupabaseServer,
   renderEmailTemplate,
   sha256,
@@ -36,9 +37,10 @@ export default async function handler(req, res) {
     const resetUrl = `${proto}://${host}/?reset_token=${rawToken}&email=${encodeURIComponent(email)}#reset-password`;
 
     const transporter = createTransporter();
+    const sender = getSmtpUser();
     await transporter.sendMail({
-      from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
-      replyTo: process.env.SMTP_USER,
+      from: `"Ludo Game Changers" <${sender}>`,
+      replyTo: sender,
       to: email,
       subject: 'Password reset link for Ludo Game Changers',
       text: `Hello,\n\nWe received a request to reset the password for ${email}.\n\nOpen this link to set a new password (expires in 30 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.\n\nLudo Game Changers`,

@@ -18,16 +18,29 @@ export function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
 
+export function getSmtpUser() {
+  return (process.env.SMTP_USER || '').trim();
+}
+
 export function createTransporter() {
-  const user = (process.env.SMTP_USER || '').trim();
+  const user = getSmtpUser();
   const pass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!user || !pass) {
     throw new Error('SMTP_USER and SMTP_PASS environment variables are not set in Vercel.');
   }
 
+  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const port = Number(process.env.SMTP_PORT || 465);
+
+  if (host === 'smtp.gmail.com') {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user, pass },
+    });
+  }
+
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    host,
     port,
     secure: port === 465,
     auth: { user, pass },

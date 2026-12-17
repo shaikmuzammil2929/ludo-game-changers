@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import {
   createTransporter,
+  getSmtpUser,
   getSupabaseServer,
   renderEmailTemplate,
   sha256,
@@ -54,9 +55,10 @@ export default async function handler(req, res) {
     }
 
     const transporter = createTransporter();
+    const sender = getSmtpUser();
     await transporter.sendMail({
-      from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
-      replyTo: process.env.SMTP_USER,
+      from: `"Ludo Game Changers" <${sender}>`,
+      replyTo: sender,
       to: email,
       subject: `${otp} is your Ludo Game Changers verification code`,
       text: `Hello,\n\nYour Ludo Game Changers verification code is: ${otp}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.\n\nLudo Game Changers`,

@@ -1,5 +1,6 @@
 import {
   createTransporter,
+  getSmtpUser,
   getSupabaseServer,
   renderEmailTemplate,
   sha256,
@@ -61,9 +62,10 @@ export default async function handler(req, res) {
       .eq('id', record.id);
 
     const transporter = createTransporter();
+    const sender = getSmtpUser();
     await transporter.sendMail({
-      from: `"Ludo Game Changers" <${process.env.SMTP_USER}>`,
-      replyTo: process.env.SMTP_USER,
+      from: `"Ludo Game Changers" <${sender}>`,
+      replyTo: sender,
       to: record.email,
       subject: 'Your Ludo Game Changers password was updated',
       text: `Hello,\n\nYour Ludo Game Changers password for ${record.email} has been updated.\n\nIf you did not make this change, please contact support immediately.\n\nLudo Game Changers`,
