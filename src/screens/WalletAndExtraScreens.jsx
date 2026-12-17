@@ -14,6 +14,9 @@ import {
   Eye,
   Loader2,
   AlertCircle,
+  Headphones,
+  MessageCircle,
+  Phone,
 } from 'lucide-react';
 import { CrownSvg, PlayerAvatar, ScreenHeader } from '../components/LudoDecor';
 
@@ -885,6 +888,49 @@ export function ProfileScreen({ user, onBack, onOpenAdmin, onLogout }) {
             </p>
             <p className="text-[11px] text-indigo-200">Balance</p>
           </div>
+        </div>
+      </div>
+
+      {/* Customer Service WhatsApp Card */}
+      <div className="glass-card rounded-2xl p-4 space-y-2.5">
+        <div className="flex items-center gap-2">
+          <Headphones className="w-5 h-5 text-emerald-400" />
+          <h4 className="font-display text-sm font-bold text-white">
+            Customer Service (WhatsApp Support)
+          </h4>
+        </div>
+        <div className="space-y-2">
+          {['9347503811', '9100523184'].map((num, idx) => (
+            <div
+              key={num}
+              className="p-2.5 rounded-xl bg-indigo-950/70 border border-indigo-400/25 flex items-center justify-between gap-2 text-xs"
+            >
+              <div>
+                <p className="text-[10px] text-indigo-200">Support Desk {idx + 1}</p>
+                <p className="font-display text-sm font-bold text-white">+91 {num}</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <a
+                  href={`https://wa.me/91${num}?text=${encodeURIComponent(
+                    `Hi Ludo Game Changers Support, I need help. (ID: ${user.playerId || user.email})`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs font-extrabold inline-flex items-center gap-1"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`tel:+91${num}`}
+                  aria-label={`Call ${num}`}
+                  className="p-1.5 rounded-full bg-white/10 text-white"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

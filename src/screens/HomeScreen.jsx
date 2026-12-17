@@ -13,6 +13,10 @@ import {
   UploadCloud,
   ArrowRight,
   Award,
+  Headphones,
+  MessageCircle,
+  Phone,
+  X,
 } from 'lucide-react';
 import {
   CrownSvg,
@@ -48,6 +52,12 @@ const BANNERS = [
 export function HomeScreen({ user, notifications = [], onNavigate, onSelectOpponent }) {
   const [bannerIdx, setBannerIdx] = useState(0);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
+
+  const supportNumbers = [
+    { label: 'Support Desk 1', number: '9347503811' },
+    { label: 'Support Desk 2', number: '9100523184' },
+  ];
 
   const activeBanner = BANNERS[bannerIdx];
 
@@ -81,9 +91,20 @@ export function HomeScreen({ user, notifications = [], onNavigate, onSelectOppon
           </div>
         </button>
 
-        <div className="relative">
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowNotifs((s) => !s)}
+            type="button"
+            onClick={() => setShowSupport(true)}
+            aria-label="Customer Service"
+            className="px-2.5 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/60 flex items-center gap-1.5 text-emerald-300 hover:bg-emerald-500/30 transition text-xs font-bold"
+          >
+            <Headphones className="w-4 h-4" />
+            <span className="hidden xs:inline">Support</span>
+          </button>
+
+          <div className="relative">
+            <button
+              onClick={() => setShowNotifs((s) => !s)}
             aria-label="Notifications"
             className="w-10 h-10 rounded-full bg-indigo-900/70 border border-indigo-400/50 flex items-center justify-center text-white hover:border-amber-400 transition relative"
           >
@@ -124,6 +145,7 @@ export function HomeScreen({ user, notifications = [], onNavigate, onSelectOppon
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
 
@@ -264,6 +286,72 @@ export function HomeScreen({ user, notifications = [], onNavigate, onSelectOppon
           </div>
         </div>
       </div>
+
+      {/* Customer Service WhatsApp Modal */}
+      {showSupport && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="glass-card-gold rounded-2xl p-5 max-w-sm w-full space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Headphones className="w-5 h-5 text-emerald-400" />
+                <h3 className="font-display text-lg font-bold text-white">
+                  Customer Service
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSupport(false)}
+                className="p-1 rounded-full bg-white/10 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-indigo-100/90">
+              Need help with challenges, deposits, or withdrawals? Chat with our support team on WhatsApp:
+            </p>
+
+            <div className="space-y-2.5">
+              {supportNumbers.map((s) => {
+                const waUrl = `https://wa.me/91${s.number}?text=${encodeURIComponent(
+                  `Hi Ludo Game Changers Support, I need help. (User: ${user.name || 'Player'})`
+                )}`;
+                return (
+                  <div
+                    key={s.number}
+                    className="p-3 rounded-xl bg-indigo-950/75 border border-indigo-400/30 flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-[11px] text-indigo-200">{s.label}</p>
+                      <p className="font-display text-sm font-bold text-white">
+                        +91 {s.number}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs font-extrabold inline-flex items-center gap-1.5 transition"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href={`tel:+91${s.number}`}
+                        aria-label={`Call ${s.number}`}
+                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
