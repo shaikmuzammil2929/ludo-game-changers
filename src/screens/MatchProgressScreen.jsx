@@ -227,24 +227,23 @@ export function MatchProgressScreen({ matchId = '#LC1028', onBack, onSubmitResul
             </button>
           </div>
 
-          {/* Reason */}
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-white">
-              Reason{' '}
-              <span className="text-amber-300">
-                ({outcome === 'cancel' ? 'Required' : 'Optional'})
-              </span>
-            </label>
-            <textarea
-              rows={2}
-              maxLength={200}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Enter reason (e.g., opponent not joined, net issue, app error, etc.)"
-              className="royal-input w-full rounded-xl px-3 py-2 text-xs text-white placeholder:text-indigo-200/60 focus:outline-none resize-none"
-            />
-            <p className="text-right text-[10px] text-indigo-200/80">{reason.length}/200</p>
-          </div>
+          {/* Reason — shown ONLY when Cancel Game is selected */}
+          {outcome === 'cancel' && (
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-white">
+                Reason <span className="text-amber-300">(Required)</span>
+              </label>
+              <textarea
+                rows={2}
+                maxLength={200}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Enter reason (e.g., opponent not joined, net issue, app error, etc.)"
+                className="royal-input w-full rounded-xl px-3 py-2 text-xs text-white placeholder:text-indigo-200/60 focus:outline-none resize-none"
+              />
+              <p className="text-right text-[10px] text-indigo-200/80">{reason.length}/200</p>
+            </div>
+          )}
 
           {/* Upload Screenshot Dropzone */}
           <div className="space-y-1">
