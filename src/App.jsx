@@ -108,7 +108,7 @@ export default function App() {
 
   // Active challenge state
   const [selectedOpponent, setSelectedOpponent] = useState(null);
-  const [matchType, setMatchType] = useState('Classic Ludo (1 vs 1)');
+  const [matchType, setMatchType] = useState('Classic full');
   const [roomCode, setRoomCode] = useState('');
   const [stake, setStake] = useState(100);
   const [activeMatchId, setActiveMatchId] = useState('');
@@ -561,14 +561,66 @@ export default function App() {
     setScreen('game-confirmation');
   }, [activeMatchId]);
 
-  const handleScreenshotUploaded = async (url) => {
-    setScreenshotUrl(url);
-    if (activeMatchId) {
+  const handleSubmitMatchResult = async ({ outcome, reason, screenshotUrl: uploadedUrl }) => {
+    if (!activeMatchId) return;
+
+    if (outcome === 'cancel') {
+      const target = matches.find((m) => m.id === activeMatchId);
+      await updateChallengeInDb(activeMatchId, {
+        status: 'cancelled',
+        remarks: reason,
+        screenshot_url: uploadedUrl || null,
+      });
+      // Refund creator & opponent stakes on cancellation
+      if (target) {
+        if (target.creatorEmail) {
+          const cp = await fetchProfileByEmail(target.creatorEmail);
+          if (cp) {
+            await updateProfileStatsInDb(target.creatorEmail, {
+              wallet_balance: Number(cp.wallet_balance || 0) + Number(target.stake || 0),
+            });
+          }
+        }
+        if (target.opponentEmail) {
+          const op = await fetchProfileByEmail(target.opponentEmail);
+          if (op) {
+            await updateProfileStatsInDb(target.opponentEmail, {
+              wallet_balance: Number(op.wallet_balance || 0) + Number(target.stake || 0),
+            });
+          }
+        }
+      }
+      await syncAllFromSupabase(user.email);
+      setScreen('my-matches');
+      return;
+    }
+
+    if (outcome === 'lost') {
+      const target = matches.find((m) => m.id === activeMatchId);
+      const otherName =
+        target?.creatorEmail?.toLowerCase() === user.email.toLowerCase()
+          ? target?.opponent
+          : target?.creator;
       await updateChallengeInDb(activeMatchId, {
         status: 'under_review',
-        screenshot_url: url,
+        winner: otherName || 'Opponent',
+        remarks: reason || 'Player reported loss',
+        screenshot_url: uploadedUrl || null,
       });
+      await syncAllFromSupabase(user.email);
+      setScreen('my-matches');
+      return;
     }
+
+    // outcome === 'won'
+    setScreenshotUrl(uploadedUrl);
+    await updateChallengeInDb(activeMatchId, {
+      status: 'under_review',
+      winner: user.name,
+      winner_email: user.email,
+      remarks: reason || null,
+      screenshot_url: uploadedUrl,
+    });
     await syncAllFromSupabase(user.email);
     setScreen('upload-screenshot');
   };
@@ -906,7 +958,7 @@ export default function App() {
         <MatchProgressScreen
           matchId={activeMatchId}
           onBack={() => setScreen('game-confirmation')}
-          onUploadScreenshot={handleScreenshotUploaded}
+          onSubmitResult={handleSubmitMatchResult}
         />
       )}
 

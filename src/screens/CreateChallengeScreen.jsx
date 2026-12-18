@@ -29,8 +29,9 @@ export function CreateChallengeScreen({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const totalAmount = stake * 2;
-  const insufficient = stake > walletBalance;
+  const safeStake = Number(stake) > 0 ? Number(stake) : 0;
+  const totalAmount = safeStake * 2;
+  const insufficient = safeStake <= 0 || safeStake > walletBalance;
 
   const handlePaste = async () => {
     try {
@@ -109,7 +110,7 @@ export function CreateChallengeScreen({
 
           <div className="grid grid-cols-5 gap-1.5">
             {CHALLENGE_AMOUNTS.map((amt) => {
-              const selected = stake === amt;
+              const selected = Number(stake) === amt;
               return (
                 <button
                   key={amt}
@@ -131,6 +132,22 @@ export function CreateChallengeScreen({
               );
             })}
           </div>
+
+          {/* Manual Entry Amount */}
+          <div className="royal-input rounded-xl px-3.5 py-2 flex items-center gap-2">
+            <span className="font-display font-bold text-amber-400">₹</span>
+            <input
+              type="number"
+              min="1"
+              value={stake || ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                onChangeStake(val === '' ? '' : Math.max(0, Number(val)));
+              }}
+              placeholder="Or enter custom amount (₹)"
+              className="bg-transparent w-full text-sm text-white placeholder:text-indigo-200/60 focus:outline-none"
+            />
+          </div>
         </div>
 
         {/* Total Challenge Amount */}
@@ -147,8 +164,8 @@ export function CreateChallengeScreen({
             </div>
           </div>
           <p className="text-xs text-center text-indigo-100/90 mt-2">
-            <span className="text-amber-300 font-semibold">₹{stake}</span> from you +{' '}
-            <span className="text-amber-300 font-semibold">₹{stake}</span> from opponent
+            <span className="text-amber-300 font-semibold">₹{safeStake}</span> from you +{' '}
+            <span className="text-amber-300 font-semibold">₹{safeStake}</span> from opponent
           </p>
         </div>
 
@@ -188,7 +205,7 @@ export function CreateChallengeScreen({
           </div>
           <ul className="space-y-1.5 text-xs text-indigo-100/95">
             {[
-              `Both players must pay ₹${stake} to join.`,
+              `Both players must pay ₹${safeStake} to join.`,
               'Play the match in an external Ludo app.',
               'Upload the winning screenshot.',
               `Winner takes ₹${totalAmount} (total amount).`,

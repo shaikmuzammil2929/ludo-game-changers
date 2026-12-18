@@ -1,8 +1,8 @@
 export const GAME_MODES = [
-  'Classic Ludo (1 vs 1)',
-  'Quick Ludo (1 vs 1)',
-  'Master Ludo (1 vs 1)',
-  '2-Token Sprint (1 vs 1)',
+  'Classic full',
+  'Snake and ladder',
+  'Quick game',
+  'Popular full',
 ];
 
 export const CHALLENGE_AMOUNTS = [10, 50, 100, 250, 500];
